@@ -1,7 +1,8 @@
-# Scotland2 for desktop games
+# Scotland2 for Unity desktop games
 
-Loads native [scotland2](https://github.com/sc2ad/scotland2) mods in desktop Unity games, through BepInEx 6 or, for Beat Saber,
-BSIPA.
+Implements a [Scotland2](https://github.com/sc2ad/scotland2) API and loader for Unity games using BepInEx. This does not reimplement Doorstop or similar methods for loading mods, rather just piggybacks an existing modloader made by smart people (specifically BepInEx 6) :).
+
+It also supports BSIPA.
 
 | BepInEx on | Mono | IL2CPP |
 |---|---|---|
