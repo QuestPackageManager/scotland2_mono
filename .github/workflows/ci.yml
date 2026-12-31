@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
   workflow_call: # From release.yml.
+    outputs:
+      packaged:
+        description: Whether all tests passed and the packages were uploaded
+        value: ${{ jobs.package.outputs.packaged }}
 
 permissions:
   contents: read
@@ -16,6 +20,8 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest] # macos-latest is ARM.
     runs-on: ${{ matrix.os }}
+    # GitHub sometimes has no Mac free. The check job still fails if the tests did.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -59,6 +65,7 @@ jobs:
   test-macos-intel:
     needs: test
     runs-on: macos-15-intel
+    continue-on-error: true # Like above.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -78,10 +85,29 @@ jobs:
       - run: docker build --target test .
       - run: docker build --output artifacts .
 
+  check:
+    needs: [test, test-macos-intel, docker]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      macos: ${{ steps.check.outputs.macos }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: .github/scripts/check-jobs.sh
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   # BSIPA is not packaged here, because it only builds against an installed copy of Beat Saber.
   package:
-    needs: [test, test-macos-intel]
+    needs: check
+    if: ${{ !cancelled() && needs.check.result == 'success' }}
     runs-on: ubuntu-latest
+    outputs:
+      packaged: ${{ steps.upload.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -92,8 +118,9 @@ jobs:
           pattern: sl2-*
           path: Scotland2_Native/build
           merge-multiple: true
-      - run: dotnet run build.cs package --prebuilt win-x64 linux-x64 macos-universal
+      - run: dotnet run build.cs package --prebuilt win-x64 linux-x64 ${{ needs.check.outputs.macos == 'true' && 'macos-universal' || '' }}
       - uses: actions/upload-artifact@v7
+        id: upload
         with:
           name: Scotland2-BepInEx
           path: artifacts/*.zip
