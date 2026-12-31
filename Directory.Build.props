@@ -5,7 +5,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Authors>Fernthedev</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
     <!-- BepInEx 6 has no stable release. Pinned so a nightly cannot break the build. -->
     <BepInExVersion>6.0.0-be.794</BepInExVersion>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>

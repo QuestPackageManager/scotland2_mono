@@ -7,5 +7,5 @@ public static class HostPlugin
     public const string Name = "Scotland2";
 
     /// <summary>Must equal Version in Directory.Build.props, which attributes cannot read. A test checks this.</summary>
-    public const string Version = "0.1.0";
+    public const string Version = "1.0.0";
 }

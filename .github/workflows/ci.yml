@@ -18,11 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest] # macos-latest is ARM.
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    # GitHub sometimes has no Mac free. The check job still fails if the tests did.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
-    steps:
+    steps: &test-steps
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
@@ -44,12 +42,12 @@ jobs:
         run: lipo Scotland2_Native/build/libsl2.dylib -verify_arch x86_64 arm64
 
       - uses: actions/upload-artifact@v7
+        if: runner.os != 'macOS'
         with:
           name: sl2-${{ runner.os }}
           path: |
             Scotland2_Native/build/sl2.dll
             Scotland2_Native/build/libsl2.so
-            Scotland2_Native/build/libsl2.dylib
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
@@ -61,11 +59,17 @@ jobs:
             Scotland2_Native/build/test_mods/*.dylib
           if-no-files-found: error
 
+  # GitHub sometimes has no Mac free, so the Mac jobs may fail. There are only macOS packages if both pass.
+  test-macos-arm:
+    runs-on: macos-latest
+    continue-on-error: true
+    steps: *test-steps
+
   # Tests the libraries built on ARM, because they are universal and QPM2 has no build for Intel Macs.
   test-macos-intel:
-    needs: test
+    needs: test-macos-arm
     runs-on: macos-15-intel
-    continue-on-error: true # Like above.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -76,6 +80,11 @@ jobs:
           name: macos-build
           path: Scotland2_Native/build
       - run: dotnet test Tests -f net10.0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sl2-macOS
+          path: Scotland2_Native/build/libsl2.dylib
+          if-no-files-found: error
 
   # Keeps the Dockerfile working. The packages come from the job below, which also has the macOS ones.
   docker:
@@ -85,26 +94,10 @@ jobs:
       - run: docker build --target test .
       - run: docker build --output artifacts .
 
-  check:
-    needs: [test, test-macos-intel, docker]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    outputs:
-      macos: ${{ steps.check.outputs.macos }}
-    steps:
-      - uses: actions/checkout@v7
-      - run: .github/scripts/check-jobs.sh
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-
   # BSIPA is not packaged here, because it only builds against an installed copy of Beat Saber.
   package:
-    needs: check
-    if: ${{ !cancelled() && needs.check.result == 'success' }}
+    needs: [test, test-macos-arm, test-macos-intel, docker]
+    if: ${{ !cancelled() && needs.test.result == 'success' && needs.docker.result == 'success' }}
     runs-on: ubuntu-latest
     outputs:
       packaged: ${{ steps.upload.outcome == 'success' }}
@@ -118,7 +111,7 @@ jobs:
           pattern: sl2-*
           path: Scotland2_Native/build
           merge-multiple: true
-      - run: dotnet run build.cs package --prebuilt win-x64 linux-x64 ${{ needs.check.outputs.macos == 'true' && 'macos-universal' || '' }}
+      - run: dotnet run build.cs package --prebuilt # Every target that was downloaded.
       - uses: actions/upload-artifact@v7
         id: upload
         with:

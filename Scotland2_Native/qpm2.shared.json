@@ -3,7 +3,7 @@
   "config": {
     "configVersion": "2.0.0",
     "id": "scotland2_desktop",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "additionalData": {
       "description": "Desktop implementation of the scotland2 C API",
       "author": "Fernthedev",
