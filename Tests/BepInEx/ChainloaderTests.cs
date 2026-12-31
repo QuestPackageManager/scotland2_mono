@@ -37,6 +37,7 @@ public class ChainloaderTests
     }
 
     private static TempDirectory _game = null!;
+    private static string _workingDirectory = null!;
 
     private TempDirectory _directory = null!;
     private FakePlatform _platform = null!;
@@ -58,10 +59,23 @@ public class ChainloaderTests
 
         // It resolves the base classes of plugins by scanning these folders.
         TypeLoader.SearchDirectories.Add(TestContext.CurrentContext.TestDirectory);
+
+        // In a game, BepInEx's assemblies are neither in the working directory nor known to the .NET host. Cecil looks in
+        // both by itself, which would hide that something is not resolved through BepInEx.
+        _workingDirectory = Directory.GetCurrentDirectory();
+        Directory.SetCurrentDirectory(_game.Path);
+        const string hostAssemblies = "TRUSTED_PLATFORM_ASSEMBLIES";
+        var assemblies = ((string)AppContext.GetData(hostAssemblies)!).Split(Path.PathSeparator)
+            .Where(path => !Path.GetFileName(path).StartsWith("BepInEx.", StringComparison.Ordinal));
+        AppContext.SetData(hostAssemblies, string.Join(Path.PathSeparator, assemblies));
     }
 
     [OneTimeTearDown]
-    public void OneTimeTearDown() => _game.Dispose();
+    public void OneTimeTearDown()
+    {
+        Directory.SetCurrentDirectory(_workingDirectory);
+        _game.Dispose();
+    }
 
     [SetUp]
     public void SetUp()

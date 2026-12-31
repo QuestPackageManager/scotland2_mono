@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using BepInEx;
+using BepInEx.Bootstrap;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 using Scotland2.Mono;
@@ -64,7 +65,13 @@ public static class BridgeAssemblyBuilder
         Type baseType)
     {
         var assembly = AssemblyDefinition.CreateAssembly(
-            new AssemblyNameDefinition(name, new Version(1, 0, 0, 0)), name, ModuleKind.Dll);
+            new AssemblyNameDefinition(name, new Version(1, 0, 0, 0)), name,
+            new ModuleParameters
+            {
+                Kind = ModuleKind.Dll,
+                // To write DependencyFlags, Cecil has to find BepInEx.Core. Its default resolver does not look in BepInEx/core.
+                AssemblyResolver = TypeLoader.ReaderParameters.AssemblyResolver,
+            });
         var module = assembly.MainModule;
 
         var baseReference = module.ImportReference(baseType);
