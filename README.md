@@ -65,6 +65,19 @@ Export any of `setup`, `load`, `late_load` and `unload`, as described in `scotla
 For Rust mods on IL2CPP, use [quest-hook-rs](https://github.com/QuestPackageManager/quest-hook-rs).
 [darth-maul-bsq-rust](https://github.com/Fernthedev/darth-maul-bsq-rust) is an example mod for Quest.
 
+[scotland2_rs](https://github.com/QuestPackageManager/scotland2_rs) can only link on Android. To link to `sl2.dll` on
+Windows, add this to the `Cargo.toml` of your workspace, then run `cargo update scotland2_rs`:
+
+```toml
+[patch."https://github.com/QuestPackageManager/scotland2_rs.git"]
+scotland2_rs = { git = "https://github.com/QuestPackageManager/scotland2_mono.git" }
+```
+
+Keep the `link` feature of `scotland2_rs` on, which is the default. The patch always uses scotland2_rs v0.2.7, whichever
+tag you ask for.
+
+Use the `x86_64-pc-windows-gnu` target if you can. With MSVC, only the functions link, not variables such as `modloader_jvm`.
+
 ## Building
 
 Needs the .NET 10 SDK, [QPM2](https://github.com/QuestPackageManager/QPM.CLI), Meson, Ninja and a C compiler.
@@ -97,6 +110,7 @@ The tests also run on Mono if it is installed on Linux.
 |---|---|
 | `Scotland2.Mono` | The loader. Knows nothing about BepInEx, BSIPA or Unity |
 | `Scotland2_Native` | `sl2`, which forwards the C API to the loader, and small mods for the tests |
+| `scotland2_rs` | Patch for the Rust bindings, to link to `sl2.dll` |
 | `Scotland2.BepInEx.Common` | Generates the plugin for each mod |
 | `Scotland2.BepInEx.Mono`, `Scotland2.BepInEx.IL2CPP`, `Scotland2.BSIPA` | The plugins to install |
 

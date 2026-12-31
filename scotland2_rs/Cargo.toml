@@ -1,0 +1,25 @@
+[package]
+name = "scotland2_rs"
+# Must not be semver-compatible with the version upstream has. [patch] also applies to the dependency below, and only
+# the version keeps that from resolving to this crate.
+version = "0.2.0"
+edition = "2021"
+description = "scotland2_rs, with support for linking to sl2.dll on Windows"
+license = "MIT"
+publish = false
+
+[features]
+default = ["link"]
+link = ["upstream/link"]
+
+[dependencies.upstream]
+package = "scotland2_rs"
+git = "https://github.com/QuestPackageManager/scotland2_rs.git"
+tag = "v0.2.7"
+version = "=0.1.0"
+default-features = false
+
+[build-dependencies]
+implib = "0.8"
+
+[workspace]
