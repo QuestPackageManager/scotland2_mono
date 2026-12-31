@@ -9,13 +9,13 @@ permissions:
   contents: read
 
 jobs:
-  # A release only gets packages that passed every test. It gets none for macOS if GitHub has no Mac free.
+  # Only platforms whose tests passed get a package.
   ci:
     uses: ./.github/workflows/ci.yml
 
   upload:
     needs: ci
-    if: ${{ !cancelled() && needs.ci.outputs.packaged == 'true' }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
