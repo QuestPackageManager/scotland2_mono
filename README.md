@@ -40,13 +40,10 @@ A C# plugin that depends on a native mod must depend on `scotland2` too. Otherwi
 
 Export any of `setup`, `load`, `late_load` and `unload`, as described in `scotland2/modloader.h`.
 
-- `load` and `late_load` run on **every** mod. On Quest, `load` only runs on early mods. There is no early mods folder here.
-- `setup` runs when a mod is opened, dependencies first. All `load` calls finish before the first `late_load`.
+- `setup` runs when a mod is opened, dependencies first. Then `Load` is called when Unity is ready. `Start` is called after `Load`, depending on IL2CPP or Mono the context varies.
 - On IL2CPP, BepInEx starts plugins at the first scene change, so no mod runs earlier than that.
-- Compile with clang or MinGW. MSVC cannot compile `modloader.h`.
-- On Linux, set the SONAME of a mod to its file name, or mods linking to it may not find it.
-- `modloader_add_ld_library_path` only works on Windows. Elsewhere it returns false, because the search path is fixed when the
-  game starts.
+- Compile with clang or MinGW. MSVC cannot compile `modloader.h`. (TODO FIX)
+- `modloader_add_ld_library_path` only works on Windows. Elsewhere it returns false, because the search path is fixed when the game starts.
 - A crash in a mod still crashes the game. C# cannot catch it.
 
 ## Building
@@ -66,20 +63,16 @@ docker build --target test .          # runs the tests
 docker build --output artifacts .     # writes the BepInEx zips to artifacts/
 ```
 
-Rider has the same commands as run configurations. `dotnet run build.cs help` lists the rest.
+`dotnet run build.cs help` lists the rest.
 
-Each package is for one target: `win-x64`, `linux-x64` or `macos-universal` (Intel and ARM). It has only the loader code,
-libraries and `sl2` for that target. Name targets to package just those, for example `dotnet run build.cs package linux-x64`.
+Each package is for one target: `win-x64`, `linux-x64` or `macos-universal` (Intel and ARM). It has only the loader code, libraries and `sl2` for that target. Name targets to package just those, for example `dotnet run build.cs package linux-x64`.
 Each is built on its own platform, except that `win-x64` can also be built on Linux and macOS with MinGW.
 
-In Rider, the solution platform chooses the target, for example `Release | win-x64`. `Any CPU` is the platform of your computer.
 In code, `GAME_WINDOWS`, `GAME_LINUX` or `GAME_MACOS` is defined. Tests only run for your own platform.
 
 The tests also run on Mono if it is installed on Linux.
 
-`Scotland2.BSIPA` builds against an installed game. Set `BeatSaberDir` in `Scotland2.BSIPA/Scotland2_BSIPA.csproj.user`. Release
-builds for `win-x64` from Rider or `dotnet build` are copied into that game, unless you pass `-p:CopyToGame=false`. `build.cs`
-never does that.
+`Scotland2.BSIPA` builds against an installed game. Set `BeatSaberDir` in `Scotland2.BSIPA/Scotland2_BSIPA.csproj.user`.
 
 | Folder | Contents |
 |---|---|
