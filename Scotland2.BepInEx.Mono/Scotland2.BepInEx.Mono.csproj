@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <Description>Scotland2 for BepInEx 6 on Unity Mono games</Description>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+        <PackageName>Scotland2-BepInEx-Mono</PackageName>
+        <PackagePluginDir>BepInEx/plugins/Scotland2</PackagePluginDir>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BepInEx.Unity.Mono" Version="$(BepInExVersion)" ExcludeAssets="runtime"/>
+        <ProjectReference Include="..\Scotland2.BepInEx.Common\Scotland2.BepInEx.Common.csproj" />
+    </ItemGroup>
+
+</Project>

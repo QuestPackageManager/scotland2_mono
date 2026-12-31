@@ -1,34 +1,121 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2_Mono", "Scotland2_Mono\Scotland2_Mono.csproj", "{DF308720-CD27-4213-9E25-A77B6C521615}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2.Mono", "Scotland2.Mono\Scotland2.Mono.csproj", "{DF308720-CD27-4213-9E25-A77B6C521615}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2_BSIPA", "Scotland2_BSIPA\Scotland2_BSIPA.csproj", "{B60C20E4-ED89-4366-B411-7BEAF3A85D17}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2.BSIPA", "Scotland2.BSIPA\Scotland2.BSIPA.csproj", "{B60C20E4-ED89-4366-B411-7BEAF3A85D17}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2_Mono.Tests", "Tests\Scotland2_Mono.Tests.csproj", "{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2.Mono.Tests", "Tests\Scotland2.Mono.Tests.csproj", "{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2_BepInExCore", "Scotland2_BepInExCore\Scotland2_BepInExCore.csproj", "{71AB971F-6238-44CB-907D-5C82C723AD8A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2.BepInEx.Common", "Scotland2.BepInEx.Common\Scotland2.BepInEx.Common.csproj", "{F2DED725-689F-4321-BB14-0F76E8D9BD34}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2.BepInEx.IL2CPP", "Scotland2.BepInEx.IL2CPP\Scotland2.BepInEx.IL2CPP.csproj", "{DD065F0A-941E-404D-AAE3-48E559475307}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2.BepInEx.Mono", "Scotland2.BepInEx.Mono\Scotland2.BepInEx.Mono.csproj", "{CABB4A92-2B90-4716-9BE8-266EA8313196}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
+		Debug|linux-x64 = Debug|linux-x64
+		Debug|macos-universal = Debug|macos-universal
+		Debug|win-x64 = Debug|win-x64
 		Release|Any CPU = Release|Any CPU
+		Release|linux-x64 = Release|linux-x64
+		Release|macos-universal = Release|macos-universal
+		Release|win-x64 = Release|win-x64
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{DF308720-CD27-4213-9E25-A77B6C521615}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{DF308720-CD27-4213-9E25-A77B6C521615}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Debug|linux-x64.ActiveCfg = Debug|linux-x64
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Debug|linux-x64.Build.0 = Debug|linux-x64
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Debug|macos-universal.ActiveCfg = Debug|macos-universal
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Debug|macos-universal.Build.0 = Debug|macos-universal
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Debug|win-x64.ActiveCfg = Debug|win-x64
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Debug|win-x64.Build.0 = Debug|win-x64
 		{DF308720-CD27-4213-9E25-A77B6C521615}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{DF308720-CD27-4213-9E25-A77B6C521615}.Release|Any CPU.Build.0 = Release|Any CPU
-		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Release|linux-x64.ActiveCfg = Release|linux-x64
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Release|linux-x64.Build.0 = Release|linux-x64
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Release|macos-universal.ActiveCfg = Release|macos-universal
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Release|macos-universal.Build.0 = Release|macos-universal
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Release|win-x64.ActiveCfg = Release|win-x64
+		{DF308720-CD27-4213-9E25-A77B6C521615}.Release|win-x64.Build.0 = Release|win-x64
+		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Debug|Any CPU.ActiveCfg = Debug|win-x64
+		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Debug|linux-x64.ActiveCfg = Debug|win-x64
+		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Debug|macos-universal.ActiveCfg = Debug|win-x64
+		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Debug|win-x64.ActiveCfg = Debug|win-x64
+		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Debug|win-x64.Build.0 = Debug|win-x64
+		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Release|Any CPU.ActiveCfg = Release|win-x64
+		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Release|linux-x64.ActiveCfg = Release|win-x64
+		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Release|macos-universal.ActiveCfg = Release|win-x64
+		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Release|win-x64.ActiveCfg = Release|win-x64
+		{B60C20E4-ED89-4366-B411-7BEAF3A85D17}.Release|win-x64.Build.0 = Release|win-x64
 		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Debug|linux-x64.ActiveCfg = Debug|linux-x64
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Debug|linux-x64.Build.0 = Debug|linux-x64
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Debug|macos-universal.ActiveCfg = Debug|macos-universal
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Debug|macos-universal.Build.0 = Debug|macos-universal
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Debug|win-x64.ActiveCfg = Debug|win-x64
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Debug|win-x64.Build.0 = Debug|win-x64
 		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Release|Any CPU.Build.0 = Release|Any CPU
-		{71AB971F-6238-44CB-907D-5C82C723AD8A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{71AB971F-6238-44CB-907D-5C82C723AD8A}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{71AB971F-6238-44CB-907D-5C82C723AD8A}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{71AB971F-6238-44CB-907D-5C82C723AD8A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Release|linux-x64.ActiveCfg = Release|linux-x64
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Release|linux-x64.Build.0 = Release|linux-x64
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Release|macos-universal.ActiveCfg = Release|macos-universal
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Release|macos-universal.Build.0 = Release|macos-universal
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Release|win-x64.ActiveCfg = Release|win-x64
+		{0BCA254D-E4F1-4DAA-AABB-988DB1D5EA73}.Release|win-x64.Build.0 = Release|win-x64
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Debug|linux-x64.ActiveCfg = Debug|linux-x64
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Debug|linux-x64.Build.0 = Debug|linux-x64
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Debug|macos-universal.ActiveCfg = Debug|macos-universal
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Debug|macos-universal.Build.0 = Debug|macos-universal
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Debug|win-x64.ActiveCfg = Debug|win-x64
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Debug|win-x64.Build.0 = Debug|win-x64
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Release|linux-x64.ActiveCfg = Release|linux-x64
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Release|linux-x64.Build.0 = Release|linux-x64
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Release|macos-universal.ActiveCfg = Release|macos-universal
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Release|macos-universal.Build.0 = Release|macos-universal
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Release|win-x64.ActiveCfg = Release|win-x64
+		{F2DED725-689F-4321-BB14-0F76E8D9BD34}.Release|win-x64.Build.0 = Release|win-x64
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Debug|linux-x64.ActiveCfg = Debug|linux-x64
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Debug|linux-x64.Build.0 = Debug|linux-x64
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Debug|macos-universal.ActiveCfg = Debug|macos-universal
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Debug|macos-universal.Build.0 = Debug|macos-universal
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Debug|win-x64.ActiveCfg = Debug|win-x64
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Debug|win-x64.Build.0 = Debug|win-x64
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Release|linux-x64.ActiveCfg = Release|linux-x64
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Release|linux-x64.Build.0 = Release|linux-x64
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Release|macos-universal.ActiveCfg = Release|macos-universal
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Release|macos-universal.Build.0 = Release|macos-universal
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Release|win-x64.ActiveCfg = Release|win-x64
+		{DD065F0A-941E-404D-AAE3-48E559475307}.Release|win-x64.Build.0 = Release|win-x64
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Debug|linux-x64.ActiveCfg = Debug|linux-x64
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Debug|linux-x64.Build.0 = Debug|linux-x64
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Debug|macos-universal.ActiveCfg = Debug|macos-universal
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Debug|macos-universal.Build.0 = Debug|macos-universal
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Debug|win-x64.ActiveCfg = Debug|win-x64
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Debug|win-x64.Build.0 = Debug|win-x64
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|linux-x64.ActiveCfg = Release|linux-x64
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|linux-x64.Build.0 = Release|linux-x64
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|macos-universal.ActiveCfg = Release|macos-universal
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|macos-universal.Build.0 = Release|macos-universal
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|win-x64.ActiveCfg = Release|win-x64
+		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|win-x64.Build.0 = Release|win-x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
 	EndGlobalSection
 EndGlobal

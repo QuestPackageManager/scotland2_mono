@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <Description>Shared by the Scotland2 plugins for BepInEx on Mono and IL2CPP</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- BepInEx provides these, and the Mono.Cecil and SemanticVersioning they bring, at runtime. -->
+        <PackageReference Include="BepInEx.Core" Version="$(BepInExVersion)" ExcludeAssets="runtime"/>
+        <ProjectReference Include="..\Scotland2.Mono\Scotland2.Mono.csproj" />
+    </ItemGroup>
+
+</Project>

@@ -1,0 +1,12 @@
+.git
+.github
+.idea
+.run
+artifacts
+**/bin
+**/obj
+**/*.user
+Scotland2_Native/build*
+Scotland2_Native/extern
+Dockerfile
+.dockerignore

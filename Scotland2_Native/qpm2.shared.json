@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.shared.schema.json",
+  "config": {
+    "configVersion": "2.0.0",
+    "id": "scotland2_desktop",
+    "version": "0.1.0",
+    "additionalData": {
+      "description": "Desktop implementation of the scotland2 C API",
+      "author": "Fernthedev",
+      "license": "MIT"
+    },
+    "workspace": {
+      "scripts": {},
+      "cmake": false
+    },
+    "dependencies": {
+      "scotland2": {
+        "versionRange": ">=0.2.0"
+      }
+    },
+    "devDependencies": {},
+    "dependenciesDirectory": "extern",
+    "sharedDirectory": "src"
+  },
+  "restoredDependencies": {
+    "scotland2": {
+      "restoredVersion": "0.2.0",
+      "qpkgChecksum": "8beee8a6bda628d0aec930e28c8fbf5a826b2234338990c154d1e59beb53d1a9",
+      "restoredBinaries": [
+        "build/libsl2.so"
+      ],
+      "restoredEnv": {}
+    }
+  },
+  "env": {}
+}

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- BepInEx hosts .NET 6 in IL2CPP games. -->
+        <TargetFramework>net6.0</TargetFramework>
+        <CheckEolTargetFramework>false</CheckEolTargetFramework>
+        <Description>Scotland2 for BepInEx 6 on Unity IL2CPP games</Description>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+        <NoWarn>$(NoWarn);NU1603</NoWarn>
+        <PackageName>Scotland2-BepInEx-IL2CPP</PackageName>
+        <PackagePluginDir>BepInEx/plugins/Scotland2</PackagePluginDir>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- BepInEx wants a Cpp2IL build that is only on nuget.samboy.dev, which is unreliable. Nothing here uses Cpp2IL, so
+             the nearest version from nuget.org will do. -->
+        <PackageReference Include="BepInEx.Unity.IL2CPP" Version="$(BepInExVersion)" ExcludeAssets="runtime" NoWarn="NU1603"/>
+        <ProjectReference Include="..\Scotland2.BepInEx.Common\Scotland2.BepInEx.Common.csproj" />
+    </ItemGroup>
+
+</Project>
