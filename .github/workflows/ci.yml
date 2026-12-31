@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest is ARM. Both run the same universal library.
+        os: [windows-latest, ubuntu-latest, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: Fernthedev/qpm-action@v2
+        with:
+          package_path: Scotland2_Native
+      - run: pipx install meson && pipx install ninja
+        shell: bash
+
+      # Unity games without IL2CPP run on Mono. The script uses .NET Framework instead on Windows.
+      - name: Install Mono
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y mono-devel
+      - run: dotnet run build.cs test
+
+      - name: Check that the library is universal
+        if: runner.os == 'macOS'
+        run: lipo Scotland2_Native/build/libsl2.dylib -verify_arch x86_64 arm64
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.os != 'macos-15-intel'
+        with:
+          name: sl2-${{ runner.os }}
+          path: |
+            Scotland2_Native/build/sl2.dll
+            Scotland2_Native/build/libsl2.so
+            Scotland2_Native/build/libsl2.dylib
+          if-no-files-found: error
+
+  # Keeps the Dockerfile working. The packages come from the job below, which also has the macOS ones.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target test .
+      - run: docker build --output artifacts .
+
+  # BSIPA is not packaged here, because it only builds against an installed copy of Beat Saber.
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sl2-*
+          path: Scotland2_Native/build
+          merge-multiple: true
+      - run: dotnet run build.cs package --prebuilt win-x64 linux-x64 macos-universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Scotland2-BepInEx
+          path: artifacts/*.zip

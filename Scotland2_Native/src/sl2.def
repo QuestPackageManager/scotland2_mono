@@ -1,0 +1,26 @@
+LIBRARY sl2.dll
+EXPORTS
+  modloader_get_failed
+  modloader_get_path
+  modloader_get_root_load_path
+  modloader_get_files_dir
+  modloader_get_external_dir
+  modloader_get_application_id
+  modloader_get_source_path
+  modloader_get_libil2cpp_path
+  modloader_get_mod
+  modloader_force_unload
+  modloader_get_loaded
+  modloader_get_all
+  modloader_free_results
+  modloader_require_mod
+  modloader_add_ld_library_path
+  modloader_jvm DATA
+  modloader_libil2cpp_handle DATA
+  modloader_unity_handle DATA
+  libs_opened DATA
+  early_mods_opened DATA
+  late_mods_opened DATA
+  current_load_phase DATA
+  sl2_bind
+  sl2_set_state

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.schema.json",
+  "configVersion": "2.0.0",
+  "id": "scotland2_desktop",
+  "version": "0.1.0",
+  "additionalData": {
+    "description": "Desktop implementation of the scotland2 C API",
+    "author": "Fernthedev",
+    "license": "MIT"
+  },
+  "workspace": {
+    "scripts": {},
+    "cmake": false
+  },
+  "dependencies": {
+    "scotland2": {
+      "versionRange": ">=0.2.0"
+    }
+  },
+  "devDependencies": {},
+  "dependenciesDirectory": "extern",
+  "sharedDirectory": "src"
+}

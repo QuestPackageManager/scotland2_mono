@@ -1,0 +1,38 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Authors>Fernthedev</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Version>0.1.0</Version>
+    <!-- BepInEx 6 has no stable release. Pinned so a nightly cannot break the build. -->
+    <BepInExVersion>6.0.0-be.794</BepInExVersion>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+  </PropertyGroup>
+
+  <!--
+    GameTarget is the platform of the game to build for. It is the solution platform (dotnet build -p:Platform=win-x64). Code for
+    other platforms, and the libraries only it needs, are left out. macos-universal is for both Intel and ARM.
+
+    Any CPU means this computer's platform, so that `dotnet build` and `dotnet test` without arguments use the code that runs here.
+  -->
+  <PropertyGroup>
+    <Platforms>AnyCPU;win-x64;linux-x64;macos-universal</Platforms>
+    <HostTarget>linux-x64</HostTarget>
+    <HostTarget Condition="$([MSBuild]::IsOSPlatform('Windows'))">win-x64</HostTarget>
+    <HostTarget Condition="$([MSBuild]::IsOSPlatform('OSX'))">macos-universal</HostTarget>
+    <GameTarget>$(HostTarget)</GameTarget>
+    <GameTarget Condition="$([System.String]::Copy(';win-x64;linux-x64;macos-universal;').Contains(';$(Platform);'))">$(Platform)</GameTarget>
+
+    <DefineConstants Condition="'$(GameTarget)' == 'win-x64'">$(DefineConstants);GAME_WINDOWS</DefineConstants>
+    <DefineConstants Condition="'$(GameTarget)' == 'linux-x64'">$(DefineConstants);GAME_LINUX</DefineConstants>
+    <DefineConstants Condition="'$(GameTarget)' == 'macos-universal'">$(DefineConstants);GAME_MACOS</DefineConstants>
+  </PropertyGroup>
+
+  <!-- Each target restores different packages, so they cannot share an obj folder. -->
+  <PropertyGroup Condition="'$(GameTarget)' != '$(HostTarget)'">
+    <BaseIntermediateOutputPath>obj/$(GameTarget)/</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,53 @@
+<Project>
+  <!--
+    Builds artifacts/<PackageName>-<GameTarget>/, which can be copied over a game folder. Runs for Release builds of projects that
+    set PackageName.
+
+    Dependencies are merged into the plugin and made internal, because games and other mods may ship other versions: two
+    versions of one library cannot be loaded from the same folder.
+  -->
+  <Target Name="PackagePlugin" AfterTargets="Build" Condition="'$(PackageName)' != '' AND '$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <PackageDir>$(RepoRoot)artifacts/$(PackageName)-$(GameTarget)/</PackageDir>
+      <PackageNativeDir>$(PackageDir)Native/Scotland2</PackageNativeDir>
+      <Sl2Name Condition="'$(GameTarget)' == 'win-x64'">sl2.dll</Sl2Name>
+      <Sl2Name Condition="'$(GameTarget)' == 'linux-x64'">libsl2.so</Sl2Name>
+      <Sl2Name Condition="'$(GameTarget)' == 'macos-universal'">libsl2.dylib</Sl2Name>
+      <PackageAssembly Condition="'$(PackageAssembly)' == ''">$(AssemblyName)</PackageAssembly>
+    </PropertyGroup>
+    <ItemGroup>
+      <MergeInput Include="$(TargetPath)"/>
+      <!-- Not every DLL in the output folder, because old builds leave files there. -->
+      <MergeInput Include="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.dll' AND '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''"/>
+      <MergeSearchDir Include="@(ReferencePath->'%(RootDir)%(Directory)')"/>
+      <PackageNative Include="$(RepoRoot)Scotland2_Native/build*/$(Sl2Name)"/>
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(MergeSearchDir)">
+      <Output TaskParameter="Filtered" ItemName="UniqueMergeSearchDir"/>
+    </RemoveDuplicates>
+
+    <Error Condition="'$(PackageOnlyFor)' != '' AND '$(PackageOnlyFor)' != '$(GameTarget)'"
+           Text="$(PackageName) only exists for $(PackageOnlyFor). Choose that solution platform, or pass -p:Platform=$(PackageOnlyFor)"/>
+    <Error Condition="'@(PackageNative)' == ''"
+           Text="Scotland2_Native/build*/$(Sl2Name) is missing. Run: dotnet run build.cs native"/>
+
+    <!-- The licenses of merged libraries require their notices in the package. -->
+    <PropertyGroup>
+      <NoticesFile>$(RepoRoot)THIRD-PARTY-NOTICES.txt</NoticesFile>
+      <Notices>$([System.IO.File]::ReadAllText('$(NoticesFile)'))</Notices>
+    </PropertyGroup>
+    <ItemGroup>
+      <MissingNotice Include="@(MergeInput->'%(Filename)')"
+                     Condition="!$([System.String]::Copy('%(Filename)').StartsWith('Scotland2')) AND !$(Notices.Contains('%(Filename)'))"/>
+    </ItemGroup>
+    <Error Condition="'@(MissingNotice)' != ''" Text="THIRD-PARTY-NOTICES.txt does not mention: @(MissingNotice, ', ')"/>
+
+    <RemoveDir Directories="$(PackageDir)"/>
+    <MakeDir Directories="$(PackageDir)$(PackagePluginDir);$(PackageNativeDir)/Libs;$(PackageNativeDir)/Plugins"/>
+    <Exec WorkingDirectory="$(RepoRoot)" StandardOutputImportance="low"
+          Command="dotnet tool run ilrepack -- &quot;/internalize:$(RepoRoot)ilrepack-keep-public.txt&quot; &quot;/out:$(PackageDir)$(PackagePluginDir)/$(PackageAssembly).dll&quot; @(UniqueMergeSearchDir->'&quot;/lib:%(Identity).&quot;', ' ') @(MergeInput->'&quot;%(FullPath)&quot;', ' ')"/>
+    <Copy SourceFiles="@(PackageNative);$(RepoRoot)LICENSE;$(NoticesFile)" DestinationFolder="$(PackageNativeDir)"/>
+
+    <Message Importance="high" Text="$(PackageName) -> $(PackageDir), with @(MergeInput->'%(Filename)', ', ')"/>
+  </Target>
+</Project>

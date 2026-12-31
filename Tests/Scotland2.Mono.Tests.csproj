@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- net10.0 tests the CoreCLR build. net48 tests the netstandard2.0 build, on Mono when run on Linux. -->
+        <TargetFrameworks>net10.0;net48</TargetFrameworks>
+        <IsTestProject>true</IsTestProject>
+        <IsPackable>false</IsPackable>
+        <NoWarn>$(NoWarn);NU1603;NU1701</NoWarn>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <PlatformTarget>x64</PlatformTarget>
+        <PlatformTarget Condition="$([MSBuild]::IsOSPlatform('OSX'))">AnyCPU</PlatformTarget>
+        <NativeBuildDir Condition="'$(NativeBuildDir)' == ''">$(RepoRoot)Scotland2_Native/build</NativeBuildDir>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="NUnit" Version="4.5.0"/>
+        <PackageReference Include="NUnit3TestAdapter" Version="6.0.1"/>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1"/>
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+        <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Scotland2.Mono\Scotland2.Mono.csproj" />
+    </ItemGroup>
+
+    <!-- BepInEx's chainloader and the IL2CPP plugin run on .NET. -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+        <PackageReference Include="BepInEx.Unity.Mono" Version="$(BepInExVersion)"/>
+        <PackageReference Include="BepInEx.Unity.IL2CPP" Version="$(BepInExVersion)"/>
+        <!-- Only so the types that derive from MonoBehaviour can be inspected. Nothing in it can run outside Unity. -->
+        <PackageReference Include="UnityEngine" Version="5.6.1"/>
+        <ProjectReference Include="..\Scotland2.BepInEx.Common\Scotland2.BepInEx.Common.csproj" />
+        <ProjectReference Include="..\Scotland2.BepInEx.Mono\Scotland2.BepInEx.Mono.csproj" />
+        <ProjectReference Include="..\Scotland2.BepInEx.IL2CPP\Scotland2.BepInEx.IL2CPP.csproj" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(TargetFramework)' != 'net10.0'">
+        <Compile Remove="BepInEx/**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <AssemblyMetadata Include="NativeBuildDir" Value="$(NativeBuildDir)"/>
+    </ItemGroup>
+
+</Project>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- netstandard2.0 runs on Unity's Mono, net6.0 on the CoreCLR that BepInEx hosts for IL2CPP games. -->
+        <TargetFrameworks>netstandard2.0;net6.0</TargetFrameworks>
+        <CheckEolTargetFramework>false</CheckEolTargetFramework>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <Description>Loads native scotland2 mods in desktop Unity games</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="AsmResolver.PE" Version="6.1.0" Condition="'$(GameTarget)' == 'win-x64'"/>
+        <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.382" PrivateAssets="all"
+                          Condition="'$(GameTarget)' == 'win-x64'"/>
+        <PackageReference Include="ELFSharp" Version="2.17.3" Condition="'$(GameTarget)' != 'win-x64'"/>
+        <!-- Spans, which net6.0 has built in. -->
+        <PackageReference Include="System.Memory" Version="4.5.5" Condition="'$(TargetFramework)' == 'netstandard2.0'"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Scotland2.Mono.Tests"/>
+    </ItemGroup>
+
+</Project>
