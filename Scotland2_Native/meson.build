@@ -1,7 +1,7 @@
 project(
   'scotland2_desktop',
   'c',
-  version: '1.0.0',
+  version: '1.0.1',
   meson_version: '>=1.1.0',
   default_options: ['c_std=gnu11', 'warning_level=2', 'werror=true', 'buildtype=release'],
 )
