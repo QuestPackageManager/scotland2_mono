@@ -47,6 +47,9 @@ Export any of `setup`, `load`, `late_load` and `unload`, as described in `scotla
 - `modloader_add_ld_library_path` only works on Windows. Elsewhere it returns false, because the search path is fixed when the game starts.
 - A crash in a mod still crashes the game. C# cannot catch it.
 
+For Rust mods on IL2CPP, use [quest-hook-rs](https://github.com/QuestPackageManager/quest-hook-rs).
+[darth-maul-bsq-rust](https://github.com/Fernthedev/darth-maul-bsq-rust) is an example mod for Quest.
+
 ## Building
 
 Needs the .NET 10 SDK, [QPM2](https://github.com/QuestPackageManager/QPM.CLI), Meson, Ninja and a C compiler.
