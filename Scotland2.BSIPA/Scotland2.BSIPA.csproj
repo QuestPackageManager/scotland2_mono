@@ -10,7 +10,7 @@
         <OutputPath>bin\$(GameTarget)\$(Configuration)\</OutputPath>
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
         <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
-        <PackageName>Scotland2-BSIPA</PackageName>
+        <PackageName>scotland2-bsipa</PackageName>
         <!-- Beat Saber is a Windows game, also under Proton. -->
         <PackageOnlyFor>win-x64</PackageOnlyFor>
         <PackagePluginDir>Plugins</PackagePluginDir>

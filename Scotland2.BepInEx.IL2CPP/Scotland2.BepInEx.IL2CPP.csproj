@@ -7,7 +7,7 @@
         <Description>Scotland2 for BepInEx 6 on Unity IL2CPP games</Description>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
         <NoWarn>$(NoWarn);NU1603</NoWarn>
-        <PackageName>Scotland2-BepInEx-IL2CPP</PackageName>
+        <PackageName>scotland2-bepinex.il2cpp</PackageName>
         <PackagePluginDir>BepInEx/plugins/Scotland2</PackagePluginDir>
     </PropertyGroup>
 

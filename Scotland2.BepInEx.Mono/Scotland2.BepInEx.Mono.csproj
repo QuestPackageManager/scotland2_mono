@@ -4,7 +4,7 @@
         <TargetFramework>netstandard2.0</TargetFramework>
         <Description>Scotland2 for BepInEx 6 on Unity Mono games</Description>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-        <PackageName>Scotland2-BepInEx-Mono</PackageName>
+        <PackageName>scotland2-bepinex.mono</PackageName>
         <PackagePluginDir>BepInEx/plugins/Scotland2</PackagePluginDir>
     </PropertyGroup>
 

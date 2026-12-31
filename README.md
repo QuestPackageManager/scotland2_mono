@@ -15,17 +15,32 @@ There is a package for IL2CPP on macOS, but BepInEx 6.0.0-be.794 does not find t
 
 ## Installing
 
-Take the package for the platform the **game** was built for, like BepInEx itself: `win-x64` for a Windows game under Proton.
-32-bit games are not supported.
+1. Install [BepInEx 6](https://docs.bepinex.dev/master/articles/user_guide/installation/index.html) (be.794 or newer, from the
+   [bleeding edge builds](https://builds.bepinex.dev/projects/bepinex_be)) and run the game once.
+2. Download the zip for your game from the [releases](https://github.com/QuestPackageManager/scotland2_mono/releases).
+   Choose the platform the **game** was built for, as you did for BepInEx:
 
-Copy its contents over the game folder, then put native files here:
+   | Game | Mono | IL2CPP |
+   |---|---|---|
+   | Windows, also under Proton | `scotland2-bepinex.mono-win-x64` | `scotland2-bepinex.il2cpp-win-x64` |
+   | Linux | `scotland2-bepinex.mono-linux-x64` | `scotland2-bepinex.il2cpp-linux-x64` |
+   | macOS | `scotland2-bepinex.mono-macos-universal` | not yet, see above |
+
+3. Extract it into the game folder, the one that contains the `BepInEx` folder.
+4. Put mods in `Native/Scotland2/Plugins`, and libraries they need in `Native/Scotland2/Libs`.
+
+The game folder then looks like this:
 
 ```
-<game>/Native/Scotland2/
-  sl2.dll     the C API that mods link to. libsl2.so on Linux, libsl2.dylib on macOS
-  Libs/       libraries that mods share
-  Plugins/    mods
+<game>/
+  BepInEx/plugins/Scotland2/   this loader
+  Native/Scotland2/
+    sl2.dll                    the C API that mods link to. libsl2.so on Linux, libsl2.dylib on macOS
+    Libs/                      libraries that mods share
+    Plugins/                   mods
 ```
+
+To check that it works, look for the names of your mods in `BepInEx/LogOutput.log`. 32-bit games are not supported.
 
 On BepInEx, every mod also becomes a BepInEx plugin with its own name, version, log and config. Its GUID is
 `scotland2.native.<mod id>`, with characters other than letters, digits, `.`, `_` and `-` replaced by `_`.

@@ -170,7 +170,7 @@ void Package(string[] targets)
             // Directory.Build.targets writes the folder.
             Dotnet("build", project, "-c", "Release", $"-p:Platform={target}", "-p:CopyToGame=false");
 
-            string folder = Path.Combine(artifacts, $"{project.Replace('.', '-')}-{target}");
+            string folder = Path.Combine(artifacts, $"{project.Replace("Scotland2.", "scotland2-").ToLowerInvariant()}-{target}");
             string zip = folder + ".zip";
             File.Delete(zip);
             ZipFile.CreateFromDirectory(folder, zip);
