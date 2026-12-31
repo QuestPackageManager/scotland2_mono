@@ -49,7 +49,11 @@ public class ChainloaderTests
     {
         // BepInEx derives all its folders from the game's executable, once per process.
         _game = new TempDirectory();
+#if GAME_MACOS
+        Paths.SetExecutablePath(Path.Combine(_game.Path, "Game.app", "Contents", "MacOS", "Game"));
+#else
         Paths.SetExecutablePath(Path.Combine(_game.Path, "Game.exe"));
+#endif
         Directory.CreateDirectory(Paths.PluginPath);
 
         // It resolves the base classes of plugins by scanning these folders.

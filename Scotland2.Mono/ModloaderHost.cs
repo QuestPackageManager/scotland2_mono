@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Scotland2.Mono.Interop;
 using Scotland2.Mono.Loader;
 using Scotland2.Mono.Platform;
@@ -20,7 +21,7 @@ public sealed class ModloaderHost
     private readonly INativePlatform _platform;
     private readonly string _gameRoot;
 
-    /// <param name="gameRoot">Folder containing the game.</param>
+    /// <param name="gameRoot">Folder containing the game. On macOS, the one that contains Game.app.</param>
     /// <param name="externalDir">Folder where mods may store data.</param>
     public ModloaderHost(IScotlandLog log, string gameRoot, string externalDir, string applicationId,
         INativePlatform? platform = null, IDependencyReader? dependencyReader = null)
@@ -78,15 +79,17 @@ public sealed class ModloaderHost
         }
     }
 
+#if GAME_MACOS
+    /// <summary>The game root is the folder that contains Game.app, and the library is inside the app.</summary>
+    private string? FindGameLibrary(string name) => Directory.GetDirectories(_gameRoot, "*.app")
+        .Select(app => Path.Combine(app, "Contents", "Frameworks", name)).FirstOrDefault(File.Exists);
+#else
     private string? FindGameLibrary(string name)
     {
-#if GAME_MACOS
-        var path = Path.Combine(_gameRoot, "Contents", "Frameworks", name);
-#else
         var path = Path.Combine(_gameRoot, name);
-#endif
         return File.Exists(path) ? path : null;
     }
+#endif
 
     /// <summary>The game has these loaded already, so this only looks up the handle.</summary>
     private IntPtr OpenGameLibrary(string? path)

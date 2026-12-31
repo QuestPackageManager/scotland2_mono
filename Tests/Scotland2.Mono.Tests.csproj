@@ -12,6 +12,11 @@
         <NativeBuildDir Condition="'$(NativeBuildDir)' == ''">$(RepoRoot)Scotland2_Native/build</NativeBuildDir>
     </PropertyGroup>
 
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+        <!-- Runs on Mono by itself, see MonoProgram.cs. -->
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+
     <ItemGroup>
         <PackageReference Include="NUnit" Version="4.5.0"/>
         <PackageReference Include="NUnit3TestAdapter" Version="6.0.1"/>
@@ -20,6 +25,7 @@
 
     <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
         <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all"/>
+        <PackageReference Include="NUnitLite" Version="4.5.0"/>
     </ItemGroup>
 
     <ItemGroup>

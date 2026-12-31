@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [master]
   pull_request:
 
 permissions:
@@ -12,12 +13,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-latest is ARM. Both run the same universal library.
-        os: [windows-latest, ubuntu-latest, macos-latest, macos-15-intel]
+        os: [windows-latest, ubuntu-latest, macos-latest] # macos-latest is ARM.
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - uses: Fernthedev/qpm-action@v2
@@ -36,8 +36,7 @@ jobs:
         if: runner.os == 'macOS'
         run: lipo Scotland2_Native/build/libsl2.dylib -verify_arch x86_64 arm64
 
-      - uses: actions/upload-artifact@v4
-        if: matrix.os != 'macos-15-intel'
+      - uses: actions/upload-artifact@v7
         with:
           name: sl2-${{ runner.os }}
           path: |
@@ -46,30 +45,54 @@ jobs:
             Scotland2_Native/build/libsl2.dylib
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'macOS'
+        with:
+          name: macos-build
+          path: |
+            Scotland2_Native/build/libsl2.dylib
+            Scotland2_Native/build/test_mods/*.dylib
+          if-no-files-found: error
+
+  # Tests the libraries built on ARM, because they are universal and QPM2 has no build for Intel Macs.
+  test-macos-intel:
+    needs: test
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos-build
+          path: Scotland2_Native/build
+      - run: dotnet test Tests -f net10.0
+
   # Keeps the Dockerfile working. The packages come from the job below, which also has the macOS ones.
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build --target test .
       - run: docker build --output artifacts .
 
   # BSIPA is not packaged here, because it only builds against an installed copy of Beat Saber.
   package:
-    needs: test
+    needs: [test, test-macos-intel]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: sl2-*
           path: Scotland2_Native/build
           merge-multiple: true
       - run: dotnet run build.cs package --prebuilt win-x64 linux-x64 macos-universal
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Scotland2-BepInEx
           path: artifacts/*.zip

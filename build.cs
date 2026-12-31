@@ -12,7 +12,7 @@ const string Usage = """
       native              Build the sl2 library that mods link to, and the mods used by the tests.
       build               native, then all C# projects.
       test [arguments]    build, then run the tests on every runtime this computer has.
-                          Arguments go to dotnet test: dotnet run build.cs -- test --filter Name~Sorter
+                          Arguments go to dotnet test, not to Mono: dotnet run build.cs -- test --filter Name~Sorter
       package [targets]   build, then write installable packages to artifacts/.
       package --prebuilt [targets]
                           The same, with the sl2 libraries that are already in Scotland2_Native/build*/.
@@ -130,8 +130,16 @@ void Test(string[] arguments)
     Dotnet("test", ["Tests", "-f", "net10.0", .. arguments]);
 
     // Runs on .NET Framework on Windows, and on Mono elsewhere.
-    if (OperatingSystem.IsWindows() || (OperatingSystem.IsLinux() && IsInstalled("mono")))
+    if (OperatingSystem.IsWindows())
+    {
         Dotnet("test", ["Tests", "-f", "net48", .. arguments]);
+    }
+    else if (OperatingSystem.IsLinux() && IsInstalled("mono"))
+    {
+        // dotnet test does not support Mono, so the arguments do not apply here.
+        Dotnet("build", "Tests", "-f", "net48");
+        Run(root, "mono", Path.Combine("Tests", "bin", "Debug", "net48", "Scotland2.Mono.Tests.exe"), "--noresult");
+    }
     else
         Console.WriteLine("Skipping the net48 tests. They need Windows, or Linux with Mono.");
 }
