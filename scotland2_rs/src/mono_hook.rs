@@ -1,7 +1,7 @@
 //! Hooks C# methods of games that use Mono, through the MonoMod that BepInEx or BSIPA already loaded.
 //!
-//! Bindings for `mono_hook.h`. They find the sl2 that is already loaded instead of linking to it, so a mod with them also
-//! loads with an sl2 that is too old, and installing a hook returns [`InstallError::Unavailable`].
+//! Uses the `modloader_mono_hook_*` functions in [`scotland2_raw`](crate::scotland2_raw). A mod that does cannot load with an
+//! sl2 older than them.
 //!
 //! ```no_run
 //! use scotland2_rs::mono_hook::MonoHook;
@@ -24,76 +24,27 @@
 //! unsafe { ADD.install(method, add as *const c_void) }.unwrap();
 //! ```
 
+#![allow(non_upper_case_globals)] // The results, which are named as bindgen does.
+
+use crate::scotland2_raw::*;
 use std::{
     error::Error,
-    ffi::{c_char, c_void, CStr},
-    fmt, mem,
+    ffi::{c_void, CStr},
+    fmt,
     mem::MaybeUninit,
     ptr::null,
     sync::{
         atomic::{AtomicBool, AtomicI32, Ordering},
-        Mutex, OnceLock, PoisonError,
+        Mutex, PoisonError,
     },
 };
-
-/// The functions that sl2 exports, as `mono_hook.h` describes them. [`MonoHook`] is easier to use.
-#[derive(Debug, Clone, Copy)]
-pub struct Functions {
-    /// Returns 0, or why it failed: 1 for unavailable, 2 for unsupported, and others.
-    pub install: unsafe extern "C" fn(
-        method: *mut c_void,
-        hook: *mut c_void,
-        id: *mut i32,
-        error: *mut *const c_char,
-    ) -> i32,
-    pub uninstall: unsafe extern "C" fn(id: i32) -> bool,
-    /// Returns the exception that the original threw, or null.
-    pub call_original: unsafe extern "C" fn(
-        id: i32,
-        args: *const *mut c_void,
-        result: *mut c_void,
-    ) -> *mut c_void,
-}
-
-impl Functions {
-    /// Returns `None` if sl2 is not loaded, or too old to have them.
-    pub fn get() -> Option<&'static Self> {
-        static FUNCTIONS: OnceLock<Functions> = OnceLock::new();
-        if let Some(functions) = FUNCTIONS.get() {
-            return Some(functions);
-        }
-
-        let library = sl2::find()?;
-        let symbol = |name: &CStr| {
-            let address = library.symbol(name);
-            (!address.is_null()).then_some(address)
-        };
-        // SAFETY: these are their signatures in mono_hook.h
-        let functions = unsafe {
-            Self {
-                install: mem::transmute::<
-                    *mut c_void,
-                    unsafe extern "C" fn(*mut c_void, *mut c_void, *mut i32, *mut *const c_char) -> i32,
-                >(symbol(c"modloader_mono_hook_install")?),
-                uninstall: mem::transmute::<*mut c_void, unsafe extern "C" fn(i32) -> bool>(symbol(
-                    c"modloader_mono_hook_uninstall",
-                )?),
-                call_original: mem::transmute::<
-                    *mut c_void,
-                    unsafe extern "C" fn(i32, *const *mut c_void, *mut c_void) -> *mut c_void,
-                >(symbol(c"modloader_mono_hook_call_original")?),
-            }
-        };
-        Some(FUNCTIONS.get_or_init(|| functions))
-    }
-}
 
 /// Why a hook could not be installed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InstallError {
     /// This [`MonoHook`] is already installed.
     AlreadyInstalled,
-    /// The game does not use Mono, or MonoMod or sl2 is missing or has a version without what this needs.
+    /// The game does not use Mono, or MonoMod is missing or has an unknown version.
     Unavailable(String),
     /// MonoMod cannot hook this method, or its parameters cannot be passed to native code.
     Unsupported(String),
@@ -139,9 +90,6 @@ impl MonoHook {
     /// structs by value, `bool` as one byte, and `char` as `u16`. It must not unwind. To throw a C# exception, it can end
     /// with `mono_raise_exception`, which drops nothing that is still alive.
     pub unsafe fn install(&self, method: *mut c_void, hook: *const c_void) -> Result<(), InstallError> {
-        let functions = Functions::get().ok_or_else(|| {
-            InstallError::Unavailable("sl2 is not loaded, or too old to hook C# methods".into())
-        })?;
         let _guard = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
         if self.is_installed() {
             return Err(InstallError::AlreadyInstalled);
@@ -150,8 +98,8 @@ impl MonoHook {
         let mut error = null();
         // The hook can run before this returns, and needs the id then.
         // SAFETY: up to the caller
-        let result = unsafe { (functions.install)(method, hook.cast_mut(), self.id.as_ptr(), &mut error) };
-        if result == 0 {
+        let result = unsafe { modloader_mono_hook_install(method, hook.cast_mut(), self.id.as_ptr(), &mut error) };
+        if result == CMonoHookResult_MonoHook_Installed {
             self.installed.store(true, Ordering::Release);
             return Ok(());
         }
@@ -162,8 +110,8 @@ impl MonoHook {
             unsafe { CStr::from_ptr(error) }.to_string_lossy().into_owned()
         };
         Err(match result {
-            1 => InstallError::Unavailable(message),
-            2 => InstallError::Unsupported(message),
+            CMonoHookResult_MonoHook_Unavailable => InstallError::Unavailable(message),
+            CMonoHookResult_MonoHook_Unsupported => InstallError::Unsupported(message),
             _ => InstallError::Failed(message),
         })
     }
@@ -171,11 +119,11 @@ impl MonoHook {
     /// Returns false if the hook is not installed. Mods that can be unloaded must do this in `unload`.
     pub fn uninstall(&self) -> bool {
         let _guard = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
-        let Some(functions) = Functions::get().filter(|_| self.is_installed()) else {
+        if !self.is_installed() {
             return false;
-        };
+        }
         // SAFETY: the id is from sl2
-        let uninstalled = unsafe { (functions.uninstall)(self.id.load(Ordering::Acquire)) };
+        let uninstalled = unsafe { modloader_mono_hook_uninstall(self.id.load(Ordering::Acquire)) };
         if uninstalled {
             self.installed.store(false, Ordering::Release);
         }
@@ -199,11 +147,11 @@ impl MonoHook {
     /// Panics if the hook was never installed.
     pub unsafe fn call_original<R>(&self, args: &mut [*mut c_void]) -> Result<R, *mut c_void> {
         let id = self.id.load(Ordering::Acquire);
-        let functions = Functions::get().filter(|_| id >= 0).expect("the hook was never installed");
+        assert!(id >= 0, "the hook was never installed");
         let mut result = MaybeUninit::<R>::uninit();
         // SAFETY: up to the caller. The result is written unless there is an exception, or none for `()`
         unsafe {
-            let exception = (functions.call_original)(id, args.as_ptr(), result.as_mut_ptr().cast());
+            let exception = modloader_mono_hook_call_original(id, args.as_ptr(), result.as_mut_ptr().cast());
             if exception.is_null() {
                 Ok(result.assume_init())
             } else {
@@ -216,93 +164,5 @@ impl MonoHook {
 impl Default for MonoHook {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-/// Finds the sl2 that is already loaded, and never loads one.
-#[cfg(unix)]
-mod sl2 {
-    use std::ffi::{c_void, CStr};
-
-    /// From `dlopen`, never closed.
-    pub(super) struct Library(*mut c_void);
-
-    impl Library {
-        pub(super) fn symbol(&self, name: &CStr) -> *mut c_void {
-            // SAFETY: the handle is valid
-            unsafe { libc::dlsym(self.0, name.as_ptr()) }
-        }
-    }
-
-    fn open(path: &CStr) -> Option<Library> {
-        // SAFETY: nothing is loaded, so no code runs
-        let handle = unsafe { libc::dlopen(path.as_ptr(), libc::RTLD_LAZY | libc::RTLD_NOLOAD) };
-        (!handle.is_null()).then_some(Library(handle))
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    pub(super) fn find() -> Option<Library> {
-        open(c"libsl2.so")
-    }
-
-    /// Goes through the loaded libraries, because macOS only looks them up by their path.
-    #[cfg(target_os = "macos")]
-    pub(super) fn find() -> Option<Library> {
-        extern "C" {
-            fn _dyld_image_count() -> u32;
-            fn _dyld_get_image_name(index: u32) -> *const libc::c_char;
-        }
-
-        // SAFETY: the name is null if the image was unloaded in the meantime
-        unsafe {
-            (0.._dyld_image_count())
-                .map(|index| _dyld_get_image_name(index))
-                .filter(|name| !name.is_null())
-                .map(|name| CStr::from_ptr(name))
-                .find(|path| path.to_bytes().ends_with(b"/libsl2.dylib"))
-                .and_then(open)
-        }
-    }
-}
-
-/// Finds the sl2 that is already loaded, and never loads one.
-#[cfg(windows)]
-mod sl2 {
-    use std::ffi::{c_char, c_void, CStr};
-
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn GetModuleHandleA(name: *const c_char) -> *mut c_void;
-        fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
-    }
-
-    pub(super) struct Library(*mut c_void);
-
-    impl Library {
-        pub(super) fn symbol(&self, name: &CStr) -> *mut c_void {
-            // SAFETY: the handle is valid
-            unsafe { GetProcAddress(self.0, name.as_ptr()) }
-        }
-    }
-
-    pub(super) fn find() -> Option<Library> {
-        // SAFETY: the name is NUL terminated
-        let module = unsafe { GetModuleHandleA(c"sl2.dll".as_ptr()) };
-        (!module.is_null()).then_some(Library(module))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::ptr::null_mut;
-
-    #[test]
-    fn without_sl2_hooks_are_unavailable() {
-        let hook = MonoHook::new();
-        // SAFETY: nothing uses the pointers without sl2
-        let result = unsafe { hook.install(null_mut(), null()) };
-        assert!(matches!(result, Err(InstallError::Unavailable(_))));
-        assert!(!hook.is_installed() && !hook.uninstall());
     }
 }
