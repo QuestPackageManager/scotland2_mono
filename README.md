@@ -84,7 +84,8 @@ In Mono games, mods can hook C# methods with the MonoMod that BepInEx or BSIPA a
 of the same method. On IL2CPP this is not available, use a library for native hooks there.
 
 - **C and C++**: [`mono_hook.h`](Scotland2_Native/src/mono_hook.h) declares and describes the functions. `sl2` exports them.
-- **Rust**: `scotland2_rs::mono_hook::MonoHook`, with the patch above. It finds `sl2` at runtime on every platform, so it also
+- **Rust**: `scotland2_rs::mono_hook::MonoHook`, or the C functions in `scotland2_rs::scotland2_raw`, with the patch above.
+  It finds `sl2` at runtime on every platform, so it also
   works with the `link` feature off.
 - **Rust with quest-hook-rs**: its `monomod` feature uses this, and does not need `scotland2_rs`.
 
