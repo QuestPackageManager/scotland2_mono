@@ -28,7 +28,7 @@ public unsafe class MonoHookTests
     private delegate int AddFunction(int a, int b);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate IntPtr ExceptionFunction();
+    private delegate IntPtr PointerFunction();
 
     private struct Vector3(float x, float y, float z)
     {
@@ -150,10 +150,24 @@ public unsafe class MonoHookTests
         for (var i = 0; i < 1000; i++)
             Assert.That(Targets.Describe(null!, true, 'b'), Is.Null);
 
-        var address = Function<ExceptionFunction>("fixture_describe_exception")();
+        var describeNull = Function<PointerFunction>("fixture_describe_null");
+        var takeException = Function<PointerFunction>("fixture_take_exception");
+        Assert.That(describeNull(), Is.EqualTo(IntPtr.Zero));
+        var address = takeException();
 #pragma warning disable CS8500
         Assert.That(*(object*)&address, Is.TypeOf<ArgumentNullException>());
 #pragma warning restore CS8500
+        Assert.That(takeException(), Is.EqualTo(IntPtr.Zero), "it was already taken");
+    }
+
+    [Test]
+    public void ExceptionsNobodyTook_AreForgottenByTheNextOriginal()
+    {
+        InstallOnMono(nameof(Targets.Describe), Describe);
+        InstallOnMono(nameof(Targets.Add), Add);
+        Function<PointerFunction>("fixture_describe_null")();
+        Assert.That(Function<AddFunction>("fixture_add_original")(1, 2), Is.EqualTo(3));
+        Assert.That(Function<PointerFunction>("fixture_take_exception")(), Is.EqualTo(IntPtr.Zero));
     }
 
     // TODO: Test that of two native hooks on the same method, the last one installed runs first.

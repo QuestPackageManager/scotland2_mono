@@ -4,7 +4,6 @@
 // functions, and cannot export variables such as modloader_jvm at all.
 
 #include <stddef.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "sl2_bind.h"
@@ -107,20 +106,19 @@ bool modloader_add_ld_library_path(char const* path) {
   return g_api.add_library_path != NULL && path != NULL && g_api.add_library_path(path) != 0;
 }
 
-CMonoHookResult modloader_mono_hook_install(void* method, void* hook, int32_t* id, char const** error) {
-  if (g_api.mono_hook_install == NULL || method == NULL || hook == NULL || id == NULL) {
+CMonoHookResult modloader_mono_hook_install(void* method, void* hook, int32_t* id, void** original,
+                                            char const** error) {
+  if (g_api.mono_hook_install == NULL || method == NULL || hook == NULL || id == NULL || original == NULL) {
     if (error != NULL) *error = g_api.mono_hook_install == NULL ? "the modloader is not running" : "an argument is NULL";
     return g_api.mono_hook_install == NULL ? MonoHook_Unavailable : MonoHook_Failed;
   }
-  return (CMonoHookResult)g_api.mono_hook_install(method, hook, id, error);
+  return (CMonoHookResult)g_api.mono_hook_install(method, hook, id, original, error);
 }
 
 bool modloader_mono_hook_uninstall(int32_t id) {
   return g_api.mono_hook_uninstall != NULL && g_api.mono_hook_uninstall(id) != 0;
 }
 
-void* modloader_mono_hook_call_original(int32_t id, void* const* args, void* result) {
-  // Nothing can be returned here that the caller would not mistake for a result. No hook can exist either.
-  if (g_api.mono_hook_call_original == NULL) abort();
-  return g_api.mono_hook_call_original(id, args, result);
+void* modloader_mono_hook_take_exception(void) {
+  return g_api.mono_hook_take_exception != NULL ? g_api.mono_hook_take_exception() : NULL;
 }

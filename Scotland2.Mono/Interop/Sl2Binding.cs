@@ -38,7 +38,7 @@ internal struct Sl2Api
 
     public IntPtr MonoHookInstall;
     public IntPtr MonoHookUninstall;
-    public IntPtr MonoHookCallOriginal;
+    public IntPtr MonoHookTakeException;
 }
 
 /// <summary>
@@ -68,13 +68,13 @@ public sealed class Sl2Binding : IDisposable
     private delegate byte AddLibraryPathCallback(IntPtr path);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int MonoHookInstallCallback(IntPtr method, IntPtr hook, IntPtr id, IntPtr error);
+    private delegate int MonoHookInstallCallback(IntPtr method, IntPtr hook, IntPtr id, IntPtr original, IntPtr error);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate byte MonoHookUninstallCallback(int id);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate IntPtr MonoHookCallOriginalCallback(int id, IntPtr args, IntPtr result);
+    private delegate IntPtr MonoHookTakeExceptionCallback();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int BindFunction(ref Sl2Api api);
@@ -128,7 +128,7 @@ public sealed class Sl2Binding : IDisposable
             AddLibraryPath = Pointer<AddLibraryPathCallback>(api.AddLibraryPath),
             MonoHookInstall = Pointer<MonoHookInstallCallback>(MonoHooks.Install),
             MonoHookUninstall = Pointer<MonoHookUninstallCallback>(MonoHooks.Uninstall),
-            MonoHookCallOriginal = Pointer<MonoHookCallOriginalCallback>(MonoHooks.CallOriginal),
+            MonoHookTakeException = Pointer<MonoHookTakeExceptionCallback>(MonoHooks.TakeException),
         };
 
         if (bind(ref table) == 0)

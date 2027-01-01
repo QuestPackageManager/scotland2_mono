@@ -9,10 +9,9 @@
 //!
 //! static ADD: MonoHook = MonoHook::new();
 //!
-//! extern "C" fn add(mut a: i32, mut b: i32) -> i32 {
-//!     let mut args = [(&raw mut a).cast(), (&raw mut b).cast()];
-//!     // SAFETY: the method takes and returns these
-//!     match unsafe { ADD.call_original::<i32>(&mut args) } {
+//! extern "C" fn add(a: i32, b: i32) -> i32 {
+//!     // SAFETY: this is the signature of the method
+//!     match unsafe { ADD.call_original(|original: extern "C" fn(i32, i32) -> i32| original(a, b)) } {
 //!         Ok(sum) => sum + 1000,
 //!         Err(_exception) => 0,
 //!     }
@@ -31,10 +30,10 @@ use std::{
     error::Error,
     ffi::{c_void, CStr},
     fmt,
-    mem::MaybeUninit,
-    ptr::null,
+    mem::transmute_copy,
+    ptr::{null, null_mut},
     sync::{
-        atomic::{AtomicBool, AtomicI32, Ordering},
+        atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering},
         Mutex, PoisonError,
     },
 };
@@ -67,8 +66,9 @@ impl Error for InstallError {}
 /// A method can have any number of hooks, also from Harmony. The last one installed runs first.
 #[derive(Debug)]
 pub struct MonoHook {
-    /// Negative before it was first installed.
     id: AtomicI32,
+    /// Null before it was first installed.
+    original: AtomicPtr<c_void>,
     installed: AtomicBool,
     lock: Mutex<()>,
 }
@@ -76,7 +76,8 @@ pub struct MonoHook {
 impl MonoHook {
     pub const fn new() -> Self {
         Self {
-            id: AtomicI32::new(-1),
+            id: AtomicI32::new(0),
+            original: AtomicPtr::new(null_mut()),
             installed: AtomicBool::new(false),
             lock: Mutex::new(()),
         }
@@ -96,9 +97,11 @@ impl MonoHook {
         }
 
         let mut error = null();
-        // The hook can run before this returns, and needs the id then.
+        // The hook can run before this returns, and needs the original then.
         // SAFETY: up to the caller
-        let result = unsafe { modloader_mono_hook_install(method, hook.cast_mut(), self.id.as_ptr(), &mut error) };
+        let result = unsafe {
+            modloader_mono_hook_install(method, hook.cast_mut(), self.id.as_ptr(), self.original.as_ptr(), &mut error)
+        };
         if result == CMonoHookResult_MonoHook_Installed {
             self.installed.store(true, Ordering::Release);
             return Ok(());
@@ -134,31 +137,49 @@ impl MonoHook {
         self.installed.load(Ordering::Acquire)
     }
 
-    /// Calls the method without this hook, but with others that were installed before it. Also works after uninstalling it.
+    /// A function with the signature of the hook that calls the method without it, but with others that were installed before
+    /// it. Also works after uninstalling the hook. `None` if it was never installed.
+    ///
+    /// C# exceptions cannot go through native code, so use [`take_exception`] after each call, or
+    /// [`call_original`](Self::call_original) instead.
+    pub fn original(&self) -> Option<*const c_void> {
+        let original = self.original.load(Ordering::Acquire).cast_const();
+        (!original.is_null()).then_some(original)
+    }
+
+    /// Gives [`original`](Self::original) to `call`, which has to call it as its last call of C#. `F` is the type of the
+    /// function.
     ///
     /// Returns the `MonoException*` if the method throws one. The garbage collector only knows about it while it is on the
     /// stack.
     ///
     /// # Safety
-    /// `args` must have a pointer to each argument, starting with `this`. Those and `R` must be what [`install`](Self::install)
-    /// describes, and `R` is `()` for `void`.
+    /// `F` must be an `extern "C" fn` with the signature that [`install`](Self::install) describes. If the method throws, it
+    /// returns zeros, so they must be valid for its result: use `Option` or pointers for references.
     ///
     /// # Panics
     /// Panics if the hook was never installed.
-    pub unsafe fn call_original<R>(&self, args: &mut [*mut c_void]) -> Result<R, *mut c_void> {
-        let id = self.id.load(Ordering::Acquire);
-        assert!(id >= 0, "the hook was never installed");
-        let mut result = MaybeUninit::<R>::uninit();
-        // SAFETY: up to the caller. The result is written unless there is an exception, or none for `()`
-        unsafe {
-            let exception = modloader_mono_hook_call_original(id, args.as_ptr(), result.as_mut_ptr().cast());
-            if exception.is_null() {
-                Ok(result.assume_init())
-            } else {
-                Err(exception)
-            }
+    pub unsafe fn call_original<F: Copy, R>(&self, call: impl FnOnce(F) -> R) -> Result<R, *mut c_void> {
+        const { assert!(size_of::<F>() == size_of::<*const c_void>()) };
+        let original = self.original().expect("the hook was never installed");
+        // SAFETY: up to the caller
+        let result = call(unsafe { transmute_copy::<*const c_void, F>(&original) });
+        // SAFETY: the thread has just called C#
+        match unsafe { take_exception() } {
+            Some(exception) => Err(exception),
+            None => Ok(result),
         }
     }
+}
+
+/// Returns the `MonoException*` that the last original called on this thread threw, and forgets it.
+///
+/// # Safety
+/// The thread must be attached to Mono. The garbage collector only knows about the exception while it is on the stack.
+pub unsafe fn take_exception() -> Option<*mut c_void> {
+    // SAFETY: up to the caller
+    let exception = unsafe { modloader_mono_hook_take_exception() };
+    (!exception.is_null()).then_some(exception)
 }
 
 impl Default for MonoHook {

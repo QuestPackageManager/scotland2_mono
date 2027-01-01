@@ -31,11 +31,10 @@ internal static unsafe class MonoHooks
 
     private sealed class Bridge(Type type)
     {
-        public readonly Action<MethodBase, IntPtr, IntPtr> Install =
-            Function<Action<MethodBase, IntPtr, IntPtr>>(type, nameof(Install));
+        public readonly Action<MethodBase, IntPtr, IntPtr, IntPtr> Install =
+            Function<Action<MethodBase, IntPtr, IntPtr, IntPtr>>(type, nameof(Install));
         public readonly Func<int, bool> Uninstall = Function<Func<int, bool>>(type, nameof(Uninstall));
-        public readonly Action<int, IntPtr, IntPtr> CallOriginal =
-            Function<Action<int, IntPtr, IntPtr>>(type, nameof(CallOriginal));
+        public readonly Func<Exception?> TakeException = Function<Func<Exception?>>(type, nameof(TakeException));
 
         private static T Function<T>(Type type, string name) where T : Delegate =>
             (T)Delegate.CreateDelegate(typeof(T), type.GetMethod(name)!);
@@ -43,11 +42,11 @@ internal static unsafe class MonoHooks
 
     private sealed class UnavailableException(string message) : Exception(message);
 
-    public static int Install(IntPtr method, IntPtr hook, IntPtr id, IntPtr error)
+    public static int Install(IntPtr method, IntPtr hook, IntPtr id, IntPtr original, IntPtr error)
     {
         try
         {
-            GetBridge().Install((MethodBase)FromAddress(method), hook, id);
+            GetBridge().Install((MethodBase)FromAddress(method), hook, id, original);
             return (int)MonoHookResult.Installed;
         }
         catch (Exception ex)
@@ -76,19 +75,9 @@ internal static unsafe class MonoHooks
         }
     }
 
-    /// <summary>Returns the exception that the original threw, or null.</summary>
-    public static IntPtr CallOriginal(int id, IntPtr args, IntPtr result)
-    {
-        try
-        {
-            GetBridge().CallOriginal(id, args, result);
-            return IntPtr.Zero;
-        }
-        catch (Exception ex)
-        {
-            return ToAddress(ex);
-        }
-    }
+    /// <summary>Returns the exception that the last original threw on this thread, or null.</summary>
+    public static IntPtr TakeException() =>
+        _bridge?.TakeException() is { } exception ? ToAddress(exception) : IntPtr.Zero;
 
     private static Bridge GetBridge()
     {

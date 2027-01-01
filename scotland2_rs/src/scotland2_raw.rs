@@ -20,16 +20,21 @@ pub const CMonoHookResult_MonoHook_Failed: CMonoHookResult = 3;
 extern "C" {
     /// Makes calls to a C# method go to a native function instead.
     ///
-    /// Writes the id of the hook to `id` before it can first run. If this fails, sets `error` to a message that is never
-    /// freed.
+    /// Before the hook can first run, sets `id` to what [`modloader_mono_hook_uninstall`] needs, and `original` to a function
+    /// with the signature of the hook that calls the method without it. That also works after uninstalling the hook. Call
+    /// [`modloader_mono_hook_take_exception`] after each call of it.
+    ///
+    /// If this fails, sets `error` to a message that is never freed.
     ///
     /// # Safety
     /// `method` must be a `MonoReflectionMethod*`, and `hook` what
-    /// [`MonoHook::install`](crate::mono_hook::MonoHook::install) describes. `id` must be valid, and `error` valid or null.
+    /// [`MonoHook::install`](crate::mono_hook::MonoHook::install) describes. `id` and `original` must be valid, and
+    /// `error` valid or null.
     pub fn modloader_mono_hook_install(
         method: *mut c_void,
         hook: *mut c_void,
         id: *mut i32,
+        original: *mut *mut c_void,
         error: *mut *const c_char,
     ) -> CMonoHookResult;
 
@@ -39,15 +44,10 @@ extern "C" {
     /// `id` must be from [`modloader_mono_hook_install`].
     pub fn modloader_mono_hook_uninstall(id: i32) -> bool;
 
-    /// Calls the method without this hook. Returns null, or the `MonoException*` that it threw, in which case there is no
-    /// result.
+    /// Returns the `MonoException*` that the last original called on this thread threw, and forgets it. In that case, the
+    /// original returned zeros. Returns null if it threw none.
     ///
     /// # Safety
-    /// `id` must be from [`modloader_mono_hook_install`]. `args` must point to a pointer to each argument, starting with
-    /// `this`. `result` must have room for what the method returns, and is not used for `void`.
-    pub fn modloader_mono_hook_call_original(
-        id: i32,
-        args: *const *mut c_void,
-        result: *mut c_void,
-    ) -> *mut c_void;
+    /// The thread must be attached to Mono. The garbage collector only knows about the exception while it is on the stack.
+    pub fn modloader_mono_hook_take_exception() -> *mut c_void;
 }

@@ -21,23 +21,26 @@ typedef enum {
 // Makes calls to a C# method go to a native function instead. A method can have any number of hooks, also from Harmony. The
 // last one installed runs first.
 //
-// method  MonoReflectionMethod*, from mono_method_get_object. Must not be abstract, or have type arguments that are
-//         reference types.
-// hook    Takes `this` first if the method is not static, then the parameters, all as Mono stores them: references as
-//         pointers, structs by value, bool as one byte, char as uint16_t. Nothing may unwind out of it. To throw a C#
-//         exception, end it with mono_raise_exception.
-// id      Is written before the hook can first run, so that it can call the original. Only valid if this succeeds.
-// error   Is set to a message if this fails. May be NULL. The message is never freed.
-MODLOADER_FUNC CMonoHookResult modloader_mono_hook_install(void* method, void* hook, int32_t* id, char const** error);
+// method    MonoReflectionMethod*, from mono_method_get_object. Must not be abstract, or have type arguments that are
+//           reference types.
+// hook      Takes `this` first if the method is not static, then the parameters, all as Mono stores them: references as
+//           pointers, structs by value, bool as one byte, char as uint16_t. Nothing may unwind out of it. To throw a C#
+//           exception, end it with mono_raise_exception.
+// id        Is set to what modloader_mono_hook_uninstall needs.
+// original  Is set to a function with the signature of the hook. It calls the method without this hook, but with others that
+//           were installed before it. Also works after uninstalling it, and is never freed.
+//           Call modloader_mono_hook_take_exception after each call, as C# exceptions cannot go through native code.
+// error     Is set to a message if this fails. May be NULL. The message is never freed.
+//
+// id and original are set before the hook can first run, and are only valid if this succeeds.
+MODLOADER_FUNC CMonoHookResult modloader_mono_hook_install(void* method, void* hook, int32_t* id, void** original,
+                                                           char const** error);
 
 // Returns false if the hook is not installed. Mods that can be unloaded must do this in `unload`.
 MODLOADER_FUNC bool modloader_mono_hook_uninstall(int32_t id);
 
-// Calls the method without this hook, but with others that were installed before it. Also works after uninstalling it.
+// Returns the MonoException* that the last original called on this thread threw, and forgets it. In that case, the original
+// returned zeros. Returns NULL if it threw none.
 //
-// args    A pointer to each argument, starting with `this`.
-// result  Where to write the result. Not used if the method returns void.
-//
-// Returns NULL, or the MonoException* that the method threw, in which case there is no result. The garbage collector only
-// knows about the exception while it is on the stack.
-MODLOADER_FUNC void* modloader_mono_hook_call_original(int32_t id, void* const* args, void* result);
+// The garbage collector only knows about the exception while it is on the stack.
+MODLOADER_FUNC void* modloader_mono_hook_take_exception(void);

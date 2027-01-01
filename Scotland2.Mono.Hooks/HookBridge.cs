@@ -15,12 +15,13 @@ namespace Scotland2.Mono.Hooks;
 /// </remarks>
 public static class HookBridge
 {
-    private sealed class Slot(Delegate native, HookMethods.OriginalCaller callOriginal)
+    private sealed class Slot(Delegate native, Delegate nativeOriginal)
     {
         /// <summary>Calls the native function.</summary>
         public readonly Delegate Native = native;
 
-        public readonly HookMethods.OriginalCaller CallOriginal = callOriginal;
+        /// <summary>What native code calls the original with. Kept here, because its function pointer does not keep it alive.</summary>
+        public readonly Delegate NativeOriginal = nativeOriginal;
 
         /// <summary>
         /// Calls the target without this hook. MonoMod only gives it to the replacement, so it is null until that first runs.
@@ -36,11 +37,15 @@ public static class HookBridge
     /// <summary>The hook that this thread is about to pass without running it, plus one because it is 0 at first.</summary>
     [ThreadStatic] private static int _bypassed;
 
+    /// <summary>What the last original that native code called on this thread threw.</summary>
+    [ThreadStatic] private static Exception? _exception;
+
     /// <param name="target">The method to hook.</param>
     /// <param name="native">The function to call instead.</param>
     /// <param name="idAddress">Where the id of the hook goes, before the hook can first run.</param>
+    /// <param name="originalAddress">Where a function that calls the target without this hook goes, also before that.</param>
     /// <exception cref="NotSupportedException">This method cannot be hooked.</exception>
-    public static void Install(MethodBase target, IntPtr native, IntPtr idAddress)
+    public static void Install(MethodBase target, IntPtr native, IntPtr idAddress, IntPtr originalAddress)
     {
         if (target.IsAbstract || target.ContainsGenericParameters)
             throw new NotSupportedException($"{target} has no code of its own");
@@ -54,15 +59,16 @@ public static class HookBridge
         {
             id = _slots.Length;
             var methods = new HookMethods(id, target);
-            slot = new Slot(Marshal.GetDelegateForFunctionPointer(native, methods.NativeType), methods.MakeOriginalCaller());
+            slot = new Slot(Marshal.GetDelegateForFunctionPointer(native, methods.NativeType), methods.MakeNativeOriginal());
             replacement = methods.MakeReplacement();
             // A new array instead of a list, so that hooks can read it without the lock.
             _slots = [.. _slots, slot];
         }
 
-        // The native hook reads its id from here to call the original, and can run as soon as MonoMod installs it.
+        // The native hook reads the original from here, and can run as soon as MonoMod installs it.
         Marshal.WriteInt32(idAddress, id);
-        // Other threads must see the id and the slot before they can see the hook.
+        Marshal.WriteIntPtr(originalAddress, Marshal.GetFunctionPointerForDelegate(slot.NativeOriginal));
+        // Other threads must see those and the slot before they can see the hook.
         Thread.MemoryBarrier();
         try
         {
@@ -90,22 +96,13 @@ public static class HookBridge
         return true;
     }
 
-    /// <summary>
-    /// Calls the target without this hook. <paramref name="args"/> points to a pointer to each argument, and
-    /// <paramref name="result"/> to where the result goes.
-    /// </summary>
-    public static void CallOriginal(int id, IntPtr args, IntPtr result)
+    /// <summary>Returns what the last original threw that native code called on this thread, if it did, and forgets it.</summary>
+    public static Exception? TakeException()
     {
-        // Put back afterwards, in case the target threw before the replacement could reset it, or this is a nested call.
-        var previous = _bypassed;
-        try
-        {
-            _slots[id].CallOriginal(args, result);
-        }
-        finally
-        {
-            _bypassed = previous;
-        }
+        var exception = _exception;
+        if (exception is not null)
+            _exception = null;
+        return exception;
     }
 
     /// <summary>Called by the replacement. Returns null if it should call the original.</summary>
@@ -129,14 +126,33 @@ public static class HookBridge
     }
 
     /// <summary>
-    /// Called by the caller of the original. Returns null if it has to call the target, which then does not run the hook.
+    /// Called by the native original. Returns null if it has to call the target, which then does not run the hook.
     /// </summary>
-    public static Delegate? Original(int id)
+    /// <param name="id">The hook.</param>
+    /// <param name="previous">What the native original has to give to <see cref="Leave"/> or <see cref="Throw"/>.</param>
+    public static Delegate? Original(int id, out int previous)
     {
+        // Nobody took this one, so nobody may mistake it for one of this call.
+        _exception = null;
+        previous = _bypassed;
         var original = _slots[id].Original;
         if (original is null)
             _bypassed = id + 1;
         return original;
+    }
+
+    /// <summary>
+    /// Called by the native original after it called the target. Another hook can have reset what <see cref="Original"/> set,
+    /// or this is a nested call.
+    /// </summary>
+    public static void Leave(int previous) => _bypassed = previous;
+
+    /// <summary>Called by the native original for an exception, which cannot go through native code.</summary>
+    public static void Throw(Exception exception, int previous)
+    {
+        // In case the target threw before the replacement could reset it.
+        _bypassed = previous;
+        _exception = exception;
     }
 
     /// <summary>Mono compiles one method for all reference types, which takes the actual ones as a hidden argument.</summary>

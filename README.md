@@ -86,7 +86,7 @@ of the same method. On IL2CPP this is not available, use a library for native ho
 - **C and C++**: [`mono_hook.h`](Scotland2_Native/src/mono_hook.h) declares and describes the functions. `sl2` exports them.
 - **Rust**: `scotland2_rs::mono_hook::MonoHook`, or the C functions in `scotland2_rs::scotland2_raw`, with the patch above.
   These link to `sl2`, so the mod does not load with a version of it that is too old. Linking on Linux needs a C compiler.
-- **Rust with quest-hook-rs**: implement its `MethodBackend` trait with those functions, as
+- **Rust with quest-hook-rs**: implement its `HookBackend` trait with those functions, as
   [its documentation shows](https://github.com/QuestPackageManager/quest-hook-rs/blob/master/docs/mono.md#a-backend-for-scotland2_mono).
 
 Hooks are not removed when a mod is unloaded. Uninstall them in `unload`.

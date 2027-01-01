@@ -17,7 +17,7 @@ EXPORTS
   modloader_add_ld_library_path
   modloader_mono_hook_install
   modloader_mono_hook_uninstall
-  modloader_mono_hook_call_original
+  modloader_mono_hook_take_exception
   modloader_jvm DATA
   modloader_libil2cpp_handle DATA
   modloader_unity_handle DATA

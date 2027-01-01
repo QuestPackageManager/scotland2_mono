@@ -17,8 +17,6 @@ namespace Scotland2.Mono.Hooks;
 /// </remarks>
 internal sealed class HookMethods
 {
-    public delegate void OriginalCaller(IntPtr args, IntPtr result);
-
     private readonly int _id;
     private readonly MethodBase _target;
 
@@ -35,7 +33,7 @@ internal sealed class HookMethods
     /// <summary>The delegate that MonoMod passes the original as.</summary>
     private readonly Type _originalType;
 
-    /// <summary>The delegate for the native function.</summary>
+    /// <summary>The delegate for the native function, and for the original that it calls.</summary>
     public readonly Type NativeType;
 
     public HookMethods(int id, MethodBase target)
@@ -70,7 +68,7 @@ internal sealed class HookMethods
         var native = il.DeclareLocal(NativeType);
         var bypass = il.DefineLabel();
 
-        EmitGetDelegate(il, nameof(HookBridge.Enter), native, bypass, passOriginal: true);
+        EmitGetDelegate(il, nameof(HookBridge.Enter), native, bypass, () => il.Emit(OpCodes.Ldarg_0));
         il.Emit(OpCodes.Ldloc, native);
         for (var i = 0; i < _args.Length; i++)
         {
@@ -101,46 +99,71 @@ internal sealed class HookMethods
     }
 
     /// <summary>
-    /// What native code calls the target with:
+    /// What native code calls the target with, as a function with the signature of the hook:
     /// <code>
-    /// void CallOriginal(void** args, Result* result) =>
-    ///     *result = HookBridge.Original(id) is Original original ? original(*args[0], ...) : Target(*args[0], ...);
+    /// Result NativeOriginal(Args args)
+    /// {
+    ///     Result result = default;
+    ///     int previous = 0;
+    ///     try
+    ///     {
+    ///         if (HookBridge.Original(id, out previous) is Original original)
+    ///             result = original(args);
+    ///         else
+    ///         {
+    ///             result = Target(args);
+    ///             HookBridge.Leave(previous);
+    ///         }
+    ///     }
+    ///     catch (Exception ex)
+    ///     {
+    ///         HookBridge.Throw(ex, previous);
+    ///     }
+    ///     return result;
+    /// }
     /// </code>
     /// </summary>
-    public OriginalCaller MakeOriginalCaller()
+    public Delegate MakeNativeOriginal()
     {
-        var method = NewMethod("native_hook_original_", typeof(void), [typeof(IntPtr), typeof(IntPtr)]);
+        var method = NewMethod("native_hook_original_", _rawResult, _rawArgs);
         var il = method.GetILGenerator();
+        var result = _result == typeof(void) ? null : il.DeclareLocal(_result);
+        var previous = il.DeclareLocal(typeof(int));
         var original = il.DeclareLocal(_originalType);
         var direct = il.DefineLabel();
-        var done = il.DefineLabel();
 
-        EmitGetDelegate(il, nameof(HookBridge.Original), original, direct, passOriginal: false);
+        var end = il.BeginExceptionBlock();
+        EmitGetDelegate(il, nameof(HookBridge.Original), original, direct, () => il.Emit(OpCodes.Ldloca, previous));
         il.Emit(OpCodes.Ldloc, original);
-        EmitReadArgs(il);
+        EmitLoadRawArgs(il);
         EmitInvoke(il, _originalType);
-        il.Emit(OpCodes.Br, done);
+        if (result is not null)
+            il.Emit(OpCodes.Stloc, result);
+        il.Emit(OpCodes.Leave, end);
 
         il.MarkLabel(direct);
-        EmitReadArgs(il);
+        EmitLoadRawArgs(il);
         if (_target is ConstructorInfo constructor)
             il.Emit(OpCodes.Call, constructor);
         else
             il.Emit(OpCodes.Call, (MethodInfo)_target);
+        if (result is not null)
+            il.Emit(OpCodes.Stloc, result);
+        il.Emit(OpCodes.Ldloc, previous);
+        il.Emit(OpCodes.Call, typeof(HookBridge).GetMethod(nameof(HookBridge.Leave))!);
 
-        il.MarkLabel(done);
-        if (_result != typeof(void))
+        il.BeginCatchBlock(typeof(Exception));
+        il.Emit(OpCodes.Ldloc, previous);
+        il.Emit(OpCodes.Call, typeof(HookBridge).GetMethod(nameof(HookBridge.Throw))!);
+        il.EndExceptionBlock();
+
+        if (result is not null)
         {
-            // *result = value, as the raw type.
-            var value = il.DeclareLocal(_result);
-            il.Emit(OpCodes.Stloc, value);
-            il.Emit(OpCodes.Ldarg_1);
-            il.Emit(OpCodes.Ldloca, value);
+            il.Emit(OpCodes.Ldloca, result);
             il.Emit(OpCodes.Ldobj, _rawResult);
-            il.Emit(OpCodes.Stobj, _rawResult);
         }
         il.Emit(OpCodes.Ret);
-        return (OriginalCaller)method.CreateDelegate(typeof(OriginalCaller));
+        return method.CreateDelegate(NativeType);
     }
 
     private DynamicMethod NewMethod(string prefix, Type result, Type[] args) =>
@@ -148,11 +171,11 @@ internal sealed class HookMethods
         new(prefix + _id, result, args, typeof(HookBridge).Module, true);
 
     /// <summary>Stores the delegate that a method of <see cref="HookBridge"/> returns, or jumps if that is null.</summary>
-    private void EmitGetDelegate(ILGenerator il, string getter, LocalBuilder local, Label ifNull, bool passOriginal)
+    private void EmitGetDelegate(ILGenerator il, string getter, LocalBuilder local, Label ifNull,
+        Action loadSecondArg)
     {
         il.Emit(OpCodes.Ldc_I4, _id);
-        if (passOriginal)
-            il.Emit(OpCodes.Ldarg_0);
+        loadSecondArg();
         il.Emit(OpCodes.Call, typeof(HookBridge).GetMethod(getter)!);
         il.Emit(OpCodes.Castclass, local.LocalType!);
         il.Emit(OpCodes.Stloc, local);
@@ -160,21 +183,19 @@ internal sealed class HookMethods
         il.Emit(OpCodes.Brfalse, ifNull);
     }
 
-    /// <summary>Loads the arguments that the first argument, a <c>void**</c>, points to.</summary>
-    private void EmitReadArgs(ILGenerator il)
+    /// <summary>Loads the arguments of a method that takes them as their raw types.</summary>
+    private void EmitLoadRawArgs(ILGenerator il)
     {
         for (var i = 0; i < _args.Length; i++)
         {
-            // args[i], the pointer to the argument.
-            il.Emit(OpCodes.Ldarg_0);
-            il.Emit(OpCodes.Ldc_I4, i * IntPtr.Size);
-            il.Emit(OpCodes.Add);
-            il.Emit(OpCodes.Ldind_I);
             // A pointer to a variable cannot be the operand of ldobj.
             if (_args[i].IsByRef)
-                il.Emit(OpCodes.Ldind_I);
-            else
-                il.Emit(OpCodes.Ldobj, _args[i]);
+            {
+                il.Emit(OpCodes.Ldarg, (short)i);
+                continue;
+            }
+            il.Emit(OpCodes.Ldarga, (short)i);
+            il.Emit(OpCodes.Ldobj, _args[i]);
         }
     }
 
