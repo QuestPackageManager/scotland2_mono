@@ -8,9 +8,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "mono_hook.h"
 #include "scotland2/modloader.h"
 
-#define SL2_API_VERSION 1u
+#define SL2_API_VERSION 2u
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,6 +43,10 @@ typedef struct {
   void (*free_results)(CModResults* results);
   int32_t (*require_mod)(CModInfo const* info, int32_t match_type);
   uint8_t (*add_library_path)(char const* path);
+
+  int32_t (*mono_hook_install)(void* method, void* hook, int32_t* id, char const** error);
+  uint8_t (*mono_hook_uninstall)(int32_t id);
+  void* (*mono_hook_call_original)(int32_t id, void* const* args, void* result);
 } Sl2Api;
 
 // Copies the table. Returns 1 on success, 0 when the version or size does not match. NULL unbinds.

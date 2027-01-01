@@ -22,7 +22,7 @@ public unsafe class InteropTests
             Assert.That(sizeof(CLoadFailed), Is.EqualTo(16));
             Assert.That(sizeof(CLoadResult), Is.EqualTo(48));
             Assert.That(sizeof(CArray), Is.EqualTo(16));
-            Assert.That(sizeof(Sl2Api), Is.EqualTo(152));
+            Assert.That(sizeof(Sl2Api), Is.EqualTo(176));
             Assert.That((int)Marshal.OffsetOf<CModResult>(nameof(CModResult.Path)), Is.EqualTo(24));
             Assert.That((int)Marshal.OffsetOf<CLoadResult>(nameof(CLoadResult.Failed)), Is.EqualTo(8));
             Assert.That((int)MatchType.ObjectName, Is.EqualTo(4));

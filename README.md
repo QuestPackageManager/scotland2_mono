@@ -78,6 +78,18 @@ tag you ask for.
 
 Use the `x86_64-pc-windows-gnu` target if you can. With MSVC, only the functions link, not variables such as `modloader_jvm`.
 
+### Hooking C# methods
+
+In Mono games, mods can hook C# methods with the MonoMod that BepInEx or BSIPA already has. Hooks work next to Harmony patches
+of the same method. On IL2CPP this is not available, use a library for native hooks there.
+
+- **C and C++**: [`mono_hook.h`](Scotland2_Native/src/mono_hook.h) declares and describes the functions. `sl2` exports them.
+- **Rust**: `scotland2_rs::mono_hook::MonoHook`, with the patch above. It finds `sl2` at runtime on every platform, so it also
+  works with the `link` feature off.
+- **Rust with quest-hook-rs**: its `monomod` feature uses this, and does not need `scotland2_rs`.
+
+Hooks are not removed when a mod is unloaded. Uninstall them in `unload`.
+
 ## Building
 
 Needs the .NET 10 SDK, [QPM2](https://github.com/QuestPackageManager/QPM.CLI), Meson, Ninja and a C compiler.
@@ -110,7 +122,8 @@ The tests also run on Mono if it is installed on Linux.
 |---|---|
 | `Scotland2.Mono` | The loader. Knows nothing about BepInEx, BSIPA or Unity |
 | `Scotland2_Native` | `sl2`, which forwards the C API to the loader, and small mods for the tests |
-| `scotland2_rs` | Patch for the Rust bindings, to link to `sl2.dll` |
+| `Scotland2.Mono.Hooks` | Hooks C# methods for native mods. Embedded in `Scotland2.Mono` |
+| `scotland2_rs` | Patch for the Rust bindings, to link to `sl2.dll` and hook C# methods |
 | `Scotland2.BepInEx.Common` | Generates the plugin for each mod |
 | `Scotland2.BepInEx.Mono`, `Scotland2.BepInEx.IL2CPP`, `Scotland2.BSIPA` | The plugins to install |
 

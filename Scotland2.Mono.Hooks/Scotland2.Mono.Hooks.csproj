@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- Only uses what Unity's Mono has in mscorlib and System.Core. -->
+        <TargetFramework>net472</TargetFramework>
+        <DebugType>none</DebugType>
+        <Description>Connects native functions to MonoMod hooks. Embedded in Scotland2.Mono</Description>
+    </PropertyGroup>
+
+</Project>
