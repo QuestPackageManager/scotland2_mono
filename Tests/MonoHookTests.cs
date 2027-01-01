@@ -156,6 +156,8 @@ public unsafe class MonoHookTests
 #pragma warning restore CS8500
     }
 
+    // TODO: Test that of two native hooks on the same method, the last one installed runs first.
+
     private static void TimesTen(ref int a) => a *= 10;
 
     [Test]

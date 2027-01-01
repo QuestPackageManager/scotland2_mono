@@ -24,16 +24,15 @@ internal enum MonoHookResult
 /// </remarks>
 internal static unsafe class MonoHooks
 {
-    private const string HookType = "MonoMod.RuntimeDetour.Hook";
+    private const string MonoModName = "MonoMod.RuntimeDetour";
 
     private static readonly object Lock = new();
     private static volatile Bridge? _bridge;
 
-    private sealed class Bridge(ConstructorInfo hook, Type type)
+    private sealed class Bridge(Type type)
     {
-        public readonly ConstructorInfo Hook = hook;
-        public readonly Action<ConstructorInfo, MethodBase, IntPtr, IntPtr> Install =
-            Function<Action<ConstructorInfo, MethodBase, IntPtr, IntPtr>>(type, nameof(Install));
+        public readonly Action<MethodBase, IntPtr, IntPtr> Install =
+            Function<Action<MethodBase, IntPtr, IntPtr>>(type, nameof(Install));
         public readonly Func<int, bool> Uninstall = Function<Func<int, bool>>(type, nameof(Uninstall));
         public readonly Action<int, IntPtr, IntPtr> CallOriginal =
             Function<Action<int, IntPtr, IntPtr>>(type, nameof(CallOriginal));
@@ -48,13 +47,13 @@ internal static unsafe class MonoHooks
     {
         try
         {
-            var bridge = GetBridge();
-            bridge.Install(bridge.Hook, (MethodBase)FromAddress(method), hook, id);
+            GetBridge().Install((MethodBase)FromAddress(method), hook, id);
             return (int)MonoHookResult.Installed;
         }
         catch (Exception ex)
         {
             if (error != IntPtr.Zero)
+                // Never freed, because native code may keep it.
                 Marshal.WriteIntPtr(error, NativeString.Persist(ex.Message));
             return (int)(ex switch
             {
@@ -99,36 +98,43 @@ internal static unsafe class MonoHooks
         if (Type.GetType("Mono.Runtime") is null)
             throw new UnavailableException("C# methods can only be hooked in games that use Mono");
 
+        // Checks again inside the lock, because another thread may have just made it.
         lock (Lock)
-            return _bridge ??= new Bridge(FindHookConstructor(), LoadBridge());
+            return _bridge ??= new Bridge(LoadBridge());
     }
 
     private static Type LoadBridge()
     {
+        var monoMod = FindMonoMod();
         using var resource = typeof(MonoHooks).Assembly.GetManifestResourceStream("Scotland2.Mono.Hooks.dll")
                              ?? throw new UnavailableException("this build of Scotland2 is not for games that use Mono");
         using var bytes = new MemoryStream();
         resource.CopyTo(bytes);
+        // The bridge was built with another version, and the game's may be in a folder that Mono does not search.
+        AppDomain.CurrentDomain.AssemblyResolve += (_, args) =>
+            new AssemblyName(args.Name).Name == MonoModName ? monoMod : null;
         return Assembly.Load(bytes.ToArray()).GetType("Scotland2.Mono.Hooks.HookBridge", true)!;
     }
 
-    /// <summary>MonoMod 22, which BepInEx 6.0.0-be.794 has, and 25 both have this constructor.</summary>
-    private static ConstructorInfo FindHookConstructor()
+    private static Assembly FindMonoMod()
     {
-        var type = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType(HookType))
-            .FirstOrDefault(type => type is not null);
+        Type hook;
         try
         {
             // It is loaded when something first uses it, which may be this.
-            type ??= Assembly.Load("MonoMod.RuntimeDetour").GetType(HookType, true)!;
+            var assembly = AppDomain.CurrentDomain.GetAssemblies()
+                .FirstOrDefault(assembly => assembly.GetName().Name == MonoModName) ?? Assembly.Load(MonoModName);
+            hook = assembly.GetType("MonoMod.RuntimeDetour.Hook", true)!;
         }
         catch (Exception ex)
         {
             throw new UnavailableException($"MonoMod.RuntimeDetour cannot be loaded: {ex.Message}");
         }
 
-        return type.GetConstructor([typeof(MethodBase), typeof(MethodInfo)])
-               ?? throw new UnavailableException("this version of MonoMod has no Hook(MethodBase, MethodInfo)");
+        // MonoMod 22, which BepInEx 6.0.0-be.794 has, and 25 both have this constructor, which the bridge uses.
+        if (hook.GetConstructor([typeof(MethodBase), typeof(MethodInfo)]) is null)
+            throw new UnavailableException("this version of MonoMod has no Hook(MethodBase, MethodInfo)");
+        return hook.Assembly;
     }
 
 #pragma warning disable CS8500 // Takes the address of a reference, which is the point.
