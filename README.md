@@ -65,8 +65,8 @@ Export any of `setup`, `load`, `late_load` and `unload`, as described in `scotla
 For Rust mods on IL2CPP, use [quest-hook-rs](https://github.com/QuestPackageManager/quest-hook-rs).
 [darth-maul-bsq-rust](https://github.com/Fernthedev/darth-maul-bsq-rust) is an example mod for Quest.
 
-[scotland2_rs](https://github.com/QuestPackageManager/scotland2_rs) can only link on Android. To link to `sl2.dll` on
-Windows, add this to the `Cargo.toml` of your workspace, then run `cargo update scotland2_rs`:
+[scotland2_rs](https://github.com/QuestPackageManager/scotland2_rs) can only link on Android. To link to `sl2` on
+Windows, Linux and macOS, add this to the `Cargo.toml` of your workspace, then run `cargo update scotland2_rs`:
 
 ```toml
 [patch."https://github.com/QuestPackageManager/scotland2_rs.git"]
@@ -77,6 +77,19 @@ Keep the `link` feature of `scotland2_rs` on, which is the default. The patch al
 tag you ask for.
 
 Use the `x86_64-pc-windows-gnu` target if you can. With MSVC, only the functions link, not variables such as `modloader_jvm`.
+
+### Hooking C# methods
+
+In Mono games, mods can hook C# methods with the MonoMod that BepInEx or BSIPA already has. Hooks work next to Harmony patches
+of the same method. On IL2CPP this is not available, use a library for native hooks there.
+
+- **C and C++**: [`mono_hook.h`](Scotland2_Native/src/mono_hook.h) declares and describes the functions. `sl2` exports them.
+- **Rust**: `scotland2_rs::mono_hook::MonoHook`, or the C functions in `scotland2_rs::scotland2_raw`, with the patch above.
+  These link to `sl2`, so the mod does not load with a version of it that is too old. Linking on Linux needs a C compiler.
+- **Rust with quest-hook-rs**: implement its `HookBackend` trait with those functions, as
+  [its documentation shows](https://github.com/QuestPackageManager/quest-hook-rs/blob/master/docs/mono.md#a-backend-for-scotland2_mono).
+
+Hooks are not removed when a mod is unloaded. Uninstall them in `unload`.
 
 ## Building
 
@@ -110,7 +123,8 @@ The tests also run on Mono if it is installed on Linux.
 |---|---|
 | `Scotland2.Mono` | The loader. Knows nothing about BepInEx, BSIPA or Unity |
 | `Scotland2_Native` | `sl2`, which forwards the C API to the loader, and small mods for the tests |
-| `scotland2_rs` | Patch for the Rust bindings, to link to `sl2.dll` |
+| `Scotland2.Mono.Hooks` | Hooks C# methods for native mods. Embedded in `Scotland2.Mono` |
+| `scotland2_rs` | Patch for the Rust bindings, to link to `sl2` on desktop and hook C# methods |
 | `Scotland2.BepInEx.Common` | Generates the plugin for each mod |
 | `Scotland2.BepInEx.Mono`, `Scotland2.BepInEx.IL2CPP`, `Scotland2.BSIPA` | The plugins to install |
 

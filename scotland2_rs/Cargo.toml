@@ -4,7 +4,7 @@ name = "scotland2_rs"
 # the version keeps that from resolving to this crate.
 version = "0.2.0"
 edition = "2021"
-description = "scotland2_rs, with support for linking to sl2.dll on Windows"
+description = "scotland2_rs, with support for linking to sl2 of desktop games and for hooking C# methods"
 license = "MIT"
 publish = false
 
@@ -20,6 +20,7 @@ version = "=0.1.0"
 default-features = false
 
 [build-dependencies]
+cc = "1"
 implib = "0.8"
 
 [workspace]

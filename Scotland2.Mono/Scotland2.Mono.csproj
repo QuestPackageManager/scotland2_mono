@@ -17,6 +17,17 @@
         <PackageReference Include="System.Memory" Version="4.5.5" Condition="'$(TargetFramework)' == 'netstandard2.0'"/>
     </ItemGroup>
 
+    <!--
+      Generates code, which netstandard2.0 has no API for. Embedded instead of referenced, because netstandard2.0 projects
+      cannot reference it either. Only Mono needs it.
+    -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+        <ProjectReference Include="..\Scotland2.Mono.Hooks\Scotland2.Mono.Hooks.csproj" ReferenceOutputAssembly="false"
+                          SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework"
+                          OutputItemType="EmbeddedResource"
+                          LogicalName="Scotland2.Mono.Hooks.dll"/>
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="Scotland2.Mono.Tests"/>
     </ItemGroup>

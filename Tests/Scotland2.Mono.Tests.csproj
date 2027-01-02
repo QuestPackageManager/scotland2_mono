@@ -26,6 +26,8 @@
     <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
         <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all"/>
         <PackageReference Include="NUnitLite" Version="4.5.0"/>
+        <!-- Comes with the MonoMod that native hooks use. The same version as in BepInEx. -->
+        <PackageReference Include="HarmonyX" Version="2.10.2"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- Only uses MonoMod, and what Unity's Mono has in mscorlib and System.Core. -->
+        <TargetFramework>net472</TargetFramework>
+        <DebugType>none</DebugType>
+        <Description>Connects native functions to MonoMod hooks. Embedded in Scotland2.Mono</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!--
+          The one in BepInEx. Mods run with the MonoMod of their game, which can be version 25, so only use what both have:
+          Hook(MethodBase, MethodInfo) and Dispose().
+        -->
+        <PackageReference Include="MonoMod.RuntimeDetour" Version="22.7.31.1" ExcludeAssets="runtime" PrivateAssets="all"/>
+    </ItemGroup>
+
+</Project>

@@ -12,6 +12,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2.BepInEx.IL2CPP", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2.BepInEx.Mono", "Scotland2.BepInEx.Mono\Scotland2.BepInEx.Mono.csproj", "{CABB4A92-2B90-4716-9BE8-266EA8313196}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scotland2.Mono.Hooks", "Scotland2.Mono.Hooks\Scotland2.Mono.Hooks.csproj", "{EB3E3739-FD50-4033-8796-B70C04B73913}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -114,6 +116,22 @@ Global
 		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|macos-universal.Build.0 = Release|macos-universal
 		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|win-x64.ActiveCfg = Release|win-x64
 		{CABB4A92-2B90-4716-9BE8-266EA8313196}.Release|win-x64.Build.0 = Release|win-x64
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Debug|linux-x64.ActiveCfg = Debug|linux-x64
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Debug|linux-x64.Build.0 = Debug|linux-x64
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Debug|macos-universal.ActiveCfg = Debug|macos-universal
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Debug|macos-universal.Build.0 = Debug|macos-universal
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Debug|win-x64.ActiveCfg = Debug|win-x64
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Debug|win-x64.Build.0 = Debug|win-x64
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Release|linux-x64.ActiveCfg = Release|linux-x64
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Release|linux-x64.Build.0 = Release|linux-x64
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Release|macos-universal.ActiveCfg = Release|macos-universal
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Release|macos-universal.Build.0 = Release|macos-universal
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Release|win-x64.ActiveCfg = Release|win-x64
+		{EB3E3739-FD50-4033-8796-B70C04B73913}.Release|win-x64.Build.0 = Release|win-x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

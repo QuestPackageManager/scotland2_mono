@@ -25,7 +25,8 @@ _Static_assert(sizeof(CMatchType) == 4 && sizeof(CLoadPhase) == 4 && sizeof(CLoa
 _Static_assert(MatchType_Strict == 0 && MatchType_ObjectName == 4, "CMatchType changed");
 _Static_assert(LoadPhase_None == 0 && LoadPhase_Mods == 3, "CLoadPhase changed");
 _Static_assert(LoadResult_NotFound == 0 && LoadResult_Failed == 1 && MatchType_Loaded == 2, "CLoadResultEnum changed");
-_Static_assert(sizeof(Sl2Api) == 152, "Sl2Api changed: bump SL2_API_VERSION and update Interop/Sl2Binding.cs");
+_Static_assert(sizeof(CMonoHookResult) == 4, "enum size changed");
+_Static_assert(sizeof(Sl2Api) == 176, "Sl2Api changed: bump SL2_API_VERSION and update Interop/Sl2Binding.cs");
 
 MODLOADER_EXPORT modloader_jvm_type modloader_jvm = NULL;
 MODLOADER_EXPORT void* modloader_libil2cpp_handle = NULL;
@@ -103,4 +104,21 @@ CLoadResultEnum modloader_require_mod(CModInfo* info, CMatchType match_type) {
 
 bool modloader_add_ld_library_path(char const* path) {
   return g_api.add_library_path != NULL && path != NULL && g_api.add_library_path(path) != 0;
+}
+
+CMonoHookResult modloader_mono_hook_install(void* method, void* hook, int32_t* id, void** original,
+                                            char const** error) {
+  if (g_api.mono_hook_install == NULL || method == NULL || hook == NULL || id == NULL || original == NULL) {
+    if (error != NULL) *error = g_api.mono_hook_install == NULL ? "the modloader is not running" : "an argument is NULL";
+    return g_api.mono_hook_install == NULL ? MonoHook_Unavailable : MonoHook_Failed;
+  }
+  return (CMonoHookResult)g_api.mono_hook_install(method, hook, id, original, error);
+}
+
+bool modloader_mono_hook_uninstall(int32_t id) {
+  return g_api.mono_hook_uninstall != NULL && g_api.mono_hook_uninstall(id) != 0;
+}
+
+void* modloader_mono_hook_take_exception(void) {
+  return g_api.mono_hook_take_exception != NULL ? g_api.mono_hook_take_exception() : NULL;
 }

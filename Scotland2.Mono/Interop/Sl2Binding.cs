@@ -10,7 +10,7 @@ namespace Scotland2.Mono.Interop;
 [StructLayout(LayoutKind.Sequential)]
 internal struct Sl2Api
 {
-    public const uint CurrentVersion = 1;
+    public const uint CurrentVersion = 2;
 
     public uint Version;
     public uint Size;
@@ -35,6 +35,10 @@ internal struct Sl2Api
     public IntPtr FreeResults;
     public IntPtr RequireMod;
     public IntPtr AddLibraryPath;
+
+    public IntPtr MonoHookInstall;
+    public IntPtr MonoHookUninstall;
+    public IntPtr MonoHookTakeException;
 }
 
 /// <summary>
@@ -62,6 +66,15 @@ public sealed class Sl2Binding : IDisposable
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate byte AddLibraryPathCallback(IntPtr path);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int MonoHookInstallCallback(IntPtr method, IntPtr hook, IntPtr id, IntPtr original, IntPtr error);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate byte MonoHookUninstallCallback(int id);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate IntPtr MonoHookTakeExceptionCallback();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int BindFunction(ref Sl2Api api);
@@ -113,6 +126,9 @@ public sealed class Sl2Binding : IDisposable
             FreeResults = Pointer<FreeResultsCallback>(api.FreeResults),
             RequireMod = Pointer<RequireModCallback>(api.RequireMod),
             AddLibraryPath = Pointer<AddLibraryPathCallback>(api.AddLibraryPath),
+            MonoHookInstall = Pointer<MonoHookInstallCallback>(MonoHooks.Install),
+            MonoHookUninstall = Pointer<MonoHookUninstallCallback>(MonoHooks.Uninstall),
+            MonoHookTakeException = Pointer<MonoHookTakeExceptionCallback>(MonoHooks.TakeException),
         };
 
         if (bind(ref table) == 0)
